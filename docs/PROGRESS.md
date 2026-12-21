@@ -6,7 +6,7 @@
 |---|---|
 | 0 – Audit and foundation | **Complete** (manual checks listed below) |
 | 1 – Authentication and users | **Complete** in code and automated tests (manual checks listed below) |
-| 2 – Home and discovery | **Complete** in code and automated tests (not yet deployed) |
+| 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
 | 3–15 | Not started. **Next: Phase 3 – upload, video processing and storage** |
 
 ## Phase 0 – what was done
@@ -97,9 +97,18 @@ Old accounts sign in with Google or set a password through "Forgot password".
 
 ## Deployment (21 December 2026)
 
-Phases 0–1 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
+Phases 0–2 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
 root `vercel.json`), API https://you-tube2-0-vavh.onrender.com (Render, free), database Atlas `Cluster0`.
-The owner confirmed Google sign-in, e-mail registration and upload on the live site.
+The owner reported that Google sign-in, e-mail registration and upload work, but on 21 December the live
+database held one account, no channel and no videos, so a live upload is still to be checked.
+
+After the Phase 2 push Render reported the new commit as live while still answering with the old code. A rebuild
+with a cleared build cache fixed it (`render deploys create <service> --clear-cache`). After each deploy, check
+that `GET /api/videos` answers in the expected shape, not only `/api/health`.
+
+The owner then tried Phase 2 on the live site and reported that it runs well.
+
+**Release rule (owner):** push to `main` only when a phase is fully complete, then verify it on the live site.
 
 ## Phase 2 – what was done
 
@@ -121,7 +130,6 @@ API and website must be deployed together.
 ## Not verified (needs you)
 
 1. Razorpay checkout (no keys) and a video call between two real devices.
-2. Phase 2 on the live site, once deployed.
 
 ## Known limitations carried forward
 
