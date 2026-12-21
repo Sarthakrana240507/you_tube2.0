@@ -53,13 +53,24 @@ are on, it is `{"otpRequired": true, "challenge": "<id>"}` instead.
 
 | Method and path | Access | Body | Data returned |
 |---|---|---|---|
-| GET `/videos?q=&uploader=` | – | – | array of videos, newest first |
+| GET `/videos` | – (token used by `sort=recommended`) | query: `q, uploader, category, sort, page, limit, before` | a *page* of videos |
 | GET `/videos/:id` | – | – | one video |
-| POST `/videos` | user with a channel | multipart `file`, `videotitle`, `description?` | the video (201) |
+| GET `/videos/:id/related` | – | query: `page, limit, before` | a page of related videos |
+| POST `/videos` | user with a channel | multipart `file`, `videotitle`, `description?`, `category?`, `duration?` | the video (201) |
 | POST `/videos/external` | admin | `title, videoUrl` | the video (201) |
 | POST `/videos/:id/view` | – | – | `{"views":5}` |
 
+A *page* is `{"items":[...],"page":1,"hasMore":true,"total":40,"before":"<time>"}`. Send `before` back with
+later pages so that uploads made meanwhile do not repeat videos. `sort`: `recent` (default), `popular`,
+`trending`, `recommended`. `limit`: 1–48, default 12. Each video includes
+`channel: {_id, name, image, verified}`.
+
+Categories: `music, gaming, education, technology, entertainment, sports, news, comedy, podcasts, science,
+travel, lifestyle, tutorials, live, other`.
+
 Files are served from `/uploads/...` (add `?download=1` to download).
+
+`PATCH /users/:id/verified` (admin, `{"verified":true}`) sets a channel's verification mark.
 
 ## Comments
 
@@ -81,10 +92,23 @@ Files are served from `/uploads/...` (add `?download=1` to download).
 | GET `/reactions/liked` | liked videos |
 | GET `/watch-later` · GET `/watch-later/:videoId` | list · `{"saved":true}` |
 | POST `/watch-later/:videoId` | toggles, `{"saved":true}` |
-| GET `/history` · POST `/history/:videoId` | list · `{"recorded":true}` |
+| GET `/history?limit=` · POST `/history/:videoId` | list, newest first · `{"recorded":true}` |
 | DELETE `/history/:entryId` | `{"removed":true}` |
 | GET `/downloads` | downloaded videos |
 | POST `/downloads/:videoId` | `{"downloads":[...],"lastDownload":"..."}`; 403 `DOWNLOAD_LIMIT` |
+
+## Playlists and reports (signed-in user; playlists are private)
+
+| Method and path | Body | Data returned |
+|---|---|---|
+| GET `/playlists?videoId=` | – | `[{"_id","title","count","contains"}]` |
+| POST `/playlists` | `title` | the playlist (201); at most 100 per user |
+| GET `/playlists/:id` · GET `/playlists/:id/videos` | – | title · entries `{videoid, createdAt}` |
+| DELETE `/playlists/:id` | – | `{"deleted":true}` |
+| PUT · DELETE `/playlists/:id/videos/:videoId` | – | `{"added":true}` · `{"added":false}` |
+| POST `/reports/videos/:videoId` | `reason, details?` | `{"reported":true}`; one report per user and video |
+
+Reasons: `spam, harassment, hate, violence, sexual, copyright, misleading, other`.
 
 ## Payments
 

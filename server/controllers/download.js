@@ -1,5 +1,6 @@
 import users from "../models/Auth.js";
 import Video from "../models/Video.js";
+import { presentVideos } from "../services/feed.js";
 import { ApiError, ok } from "../utils/http.js";
 
 export const recordDownload = async (req, res) => {
@@ -20,5 +21,5 @@ export const recordDownload = async (req, res) => {
 
 export const listDownloads = async (req, res) => {
   const user = await users.findById(req.user._id).populate("downloads").lean();
-  return ok(res, user.downloads.filter(Boolean));
+  return ok(res, await presentVideos(user.downloads.filter(Boolean)));
 };

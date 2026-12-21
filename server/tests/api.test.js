@@ -87,10 +87,10 @@ describe("videos", () => {
     assert.equal(video.uploader, user.user._id);
     assert.equal(video.videochanel, "Asha Codes");
     assert.match(video.filepath, /^uploads\/\d+-[\w-]+\.mp4$/);
-    assert.equal(okBody(await request(app).get("/api/videos")).length, 1);
-    assert.equal(okBody(await request(app).get("/api/videos?q=first")).length, 1);
-    assert.equal(okBody(await request(app).get("/api/videos?q=.*zzz")).length, 0);
-    assert.equal(okBody(await request(app).get(`/api/videos?uploader=${other.user._id}`)).length, 0);
+    assert.equal(okBody(await request(app).get("/api/videos")).items.length, 1);
+    assert.equal(okBody(await request(app).get("/api/videos?q=first")).items.length, 1);
+    assert.equal(okBody(await request(app).get("/api/videos?q=.*zzz")).items.length, 0);
+    assert.equal(okBody(await request(app).get(`/api/videos?uploader=${other.user._id}`)).items.length, 0);
     assert.equal(okBody(await request(app).get(`/api/videos/${video._id}`)).videotitle, "First upload");
     const file = await request(app).get(`/${video.filepath}?download=1`);
     assert.equal(file.status, 200);

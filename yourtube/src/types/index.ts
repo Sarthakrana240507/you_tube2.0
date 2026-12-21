@@ -10,6 +10,7 @@ export interface User {
   role?: "user" | "admin";
   emailVerified?: boolean;
   subscriberCount?: number;
+  verified?: boolean;
   socialLinks?: SocialLinks;
   channelname?: string;
   description?: string;
@@ -22,11 +23,15 @@ export interface User {
 
 export type Channel = Pick<
   User,
-  "_id" | "name" | "username" | "channelname" | "description" | "image" | "joinedon" | "subscriberCount" | "socialLinks"
+  "_id" | "name" | "username" | "channelname" | "description" | "image" | "joinedon" | "subscriberCount" | "socialLinks" | "verified"
 >;
 
 export interface Video {
   _id: string;
+  category?: string;
+  /** Seconds */
+  duration?: number;
+  channel?: { _id: string; name?: string; image?: string; verified: boolean };
   title?: string;
   videotitle?: string;
   videochanel?: string;
@@ -55,4 +60,22 @@ export interface Comment {
   dislikes: number;
   userId: { _id: string; name?: string; channelname?: string; image?: string } | null;
   createdAt: string;
+}
+
+/** One page of a feed. */
+export interface Page<T> {
+  items: T[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+  /** Sent back for later pages so that new uploads do not shift them. */
+  before: string;
+}
+
+export interface Playlist {
+  _id: string;
+  title: string;
+  count: number;
+  /** Whether it holds the video that was asked about. */
+  contains: boolean;
 }

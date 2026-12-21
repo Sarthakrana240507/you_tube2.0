@@ -51,6 +51,7 @@ test("create channel, upload, watch, react, save, comment, search, download, upg
 
   await page.getByLabel("Video file").setInputFiles(VIDEO);
   await page.getByLabel("Title (required)").fill("My first tutorial");
+  await page.getByLabel("Category").selectOption("education");
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(page.getByRole("link", { name: "My first tutorial", exact: true }).last()).toBeVisible();
 
@@ -58,6 +59,9 @@ test("create channel, upload, watch, react, save, comment, search, download, upg
   await expect(page.getByText("No description yet.")).toBeVisible();
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Gaming" }).click();
+  await expect(page.getByText("No gaming videos yet")).toBeVisible();
+  await page.getByRole("button", { name: "Education" }).click();
   await page.getByRole("heading", { name: "My first tutorial" }).getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1, name: "My first tutorial" })).toBeVisible();
   // The uploaded file really decodes and plays.
@@ -145,7 +149,7 @@ test("two users see each other online and the call screen opens", async ({ page,
   const other = await otherContext.newPage();
   await signIn(other, "ben@example.com", "Ben");
 
-  const videos = (await (await page.request.get(`${API}/videos`)).json()).data;
+  const videos = (await (await page.request.get(`${API}/videos`)).json()).data.items;
   await page.goto(`/watch/${videos[0]._id}`);
   await other.goto(`/watch/${videos[0]._id}`);
   await page.getByRole("button", { name: "Call Ben" }).click();

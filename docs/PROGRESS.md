@@ -6,7 +6,8 @@
 |---|---|
 | 0 – Audit and foundation | **Complete** (manual checks listed below) |
 | 1 – Authentication and users | **Complete** in code and automated tests (manual checks listed below) |
-| 2–15 | Not started. **Next: Phase 2 – home page and discovery** |
+| 2 – Home and discovery | **Complete** in code and automated tests (not yet deployed) |
+| 3–15 | Not started. **Next: Phase 3 – upload, video processing and storage** |
 
 ## Phase 0 – what was done
 
@@ -94,21 +95,40 @@ Old accounts sign in with Google or set a password through "Forgot password".
 | Production build with sign-in proxy, local MongoDB | Passed |
 | `npm audit` (both apps) | 0 vulnerabilities |
 
+## Deployment (21 December 2026)
+
+Phases 0–1 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
+root `vercel.json`), API https://you-tube2-0-vavh.onrender.com (Render, free), database Atlas `Cluster0`.
+The owner confirmed Google sign-in, e-mail registration and upload on the live site.
+
+## Phase 2 – what was done
+
+- Home feeds (For you, Trending, Popular, Recently uploaded), 15 categories, Recently watched, Explore page.
+- Cards with lazy thumbnails, length, channel picture, verification mark and an options menu.
+- Infinite scroll with a "Load more" fallback; pages are stable and do not repeat videos.
+- Related videos by category and channel. Category and description on upload.
+- Basic private playlists and video reports, pulled forward because every card offers them. Ordering and
+  visibility of playlists stay in Phase 7; reviewing reports stays in Phase 12.
+
+**Database:** `videos.category`, `videos.duration`, `users.verified`; new `playlists`, `playlistitems`,
+`reports`. Nothing existing was changed or removed; older videos have no category until re-uploaded.
+
+**API change:** `GET /api/videos` now returns a page (`items`, `hasMore`, ...) instead of an array, so the
+API and website must be deployed together.
+
+**Tests:** 56 backend and 13 browser tests passed; type check, lint and production build passed.
+
 ## Not verified (needs you)
 
-1. **Gmail:** the app password in `server/.env` is rejected (error 535). Create a new one.
-   Until then verification links are printed in the server terminal.
-2. **Google sign-in popup** with a real account.
-3. **Database address:** the Atlas cluster in `server/.env` no longer exists. For your local MongoDB set
-   `DB_URL=mongodb://127.0.0.1:27017/yourtube`.
-4. Razorpay checkout (no keys) and a video call between two real devices.
-5. Deployment: the old Render backend did not respond; this version has not been deployed.
-   Production now needs `JWT_SECRET` and `CORS_ORIGINS`.
+1. Razorpay checkout (no keys) and a video call between two real devices.
+2. Phase 2 on the live site, once deployed.
 
 ## Known limitations carried forward
 
 - Uploaded files are on local disk and public by address (Phase 3).
-- Views can be inflated by reloading (Phase 4). No admin dashboard (Phase 12).
+- Views can be inflated by reloading (Phase 4), which also affects Trending and Popular. No admin dashboard (Phase 12).
+- Video length is reported by the uploader's browser until the server measures it (Phase 3).
+- Thumbnails are the first frame of the video (custom thumbnails in Phase 3).
 - Payment confirmation has no webhook or transaction record (Phase 13).
 - No security headers yet (Phase 14).
 - `yourtube/.env.local` contains e-mail credentials that the website never uses; they can be removed.

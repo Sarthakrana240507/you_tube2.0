@@ -1,5 +1,6 @@
 import WatchLater from "../models/watchlater.js";
 import Video from "../models/Video.js";
+import { presentEntries } from "../services/feed.js";
 import { ApiError, ok } from "../utils/http.js";
 
 export const toggleWatchLater = async (req, res) => {
@@ -24,5 +25,5 @@ export const listWatchLater = async (req, res) => {
     .sort({ createdAt: -1 })
     .populate("videoid")
     .lean();
-  return ok(res, rows.filter((row) => row.videoid));
+  return ok(res, await presentEntries(rows));
 };

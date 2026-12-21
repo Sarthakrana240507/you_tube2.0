@@ -21,6 +21,7 @@ export const toAccount = (user) => ({
   subscriberCount: user.subscriberCount,
   joinedon: user.joinedon,
   role: user.role,
+  verified: user.verified,
   emailVerified: user.emailVerified,
   isPremium: user.isPremium,
   plan: user.plan,
@@ -29,4 +30,4 @@ export const toAccount = (user) => ({
 });
 
 /** What anyone may see. */
-export const PUBLIC_FIELDS = "name username channelname description image joinedon subscriberCount socialLinks";
+export const PUBLIC_FIELDS = "name username channelname description image joinedon subscriberCount socialLinks verified";

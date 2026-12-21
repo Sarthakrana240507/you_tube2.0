@@ -1,5 +1,6 @@
 import History from "../models/history.js";
 import Video from "../models/Video.js";
+import { presentEntries } from "../services/feed.js";
 import { ApiError, ok } from "../utils/http.js";
 
 export const recordHistory = async (req, res) => {
@@ -14,9 +15,10 @@ export const recordHistory = async (req, res) => {
 export const listHistory = async (req, res) => {
   const rows = await History.find({ viewer: req.user._id })
     .sort({ watchedAt: -1 })
+    .limit(req.valid.query.limit ?? 0)
     .populate("videoid")
     .lean();
-  return ok(res, rows.filter((row) => row.videoid));
+  return ok(res, await presentEntries(rows));
 };
 
 export const removeHistoryEntry = async (req, res) => {

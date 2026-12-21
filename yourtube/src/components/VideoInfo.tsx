@@ -5,11 +5,11 @@ import { toast } from "sonner";
 import api, { errorMessage } from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
-import { channelName, timeAgo, videoSrc, videoTitle, viewCount } from "@/lib/video";
+import { timeAgo, videoSrc, videoTitle, viewCount } from "@/lib/video";
 import type { Video } from "@/types";
-import { Avatar, AvatarFallback } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { ChannelLink } from "./videocard";
+import { ChannelAvatar, ChannelLink } from "./videocard";
+import VideoMenu from "./VideoMenu";
 
 interface Reaction {
   liked: boolean;
@@ -86,9 +86,7 @@ export default function VideoInfo({ video }: { video: Video }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Avatar className="h-9 w-9">
-            <AvatarFallback>{channelName(video).charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <ChannelAvatar video={video} />
           <ChannelLink video={video} className="text-sm font-medium" />
         </div>
 
@@ -108,6 +106,7 @@ export default function VideoInfo({ video }: { video: Video }) {
           <Button variant="secondary" size="sm" asChild>
             <Link href="/premium">{user?.isPremium ? "Premium ✓" : "Buy Premium"}</Link>
           </Button>
+          <VideoMenu video={video} hideSave />
         </div>
       </div>
 

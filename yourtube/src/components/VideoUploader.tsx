@@ -3,17 +3,35 @@ import { FileVideo, Upload, X } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
 import api, { errorMessage } from "@/lib/axiosinstance";
+import { CATEGORIES } from "@/lib/categories";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Progress } from "./ui/progress";
+import { Textarea } from "./ui/textarea";
 
 const TYPES = ["video/mp4", "video/webm"];
 const MAX_MB = 100;
 
+/** Length in seconds as the browser reads it, or null if it cannot. */
+const measure = (file: File) =>
+  new Promise<number | null>((resolve) => {
+    const probe = document.createElement("video");
+    const finish = (value: number | null) => {
+      URL.revokeObjectURL(probe.src);
+      resolve(value);
+    };
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => finish(Number.isFinite(probe.duration) ? probe.duration : null);
+    probe.onerror = () => finish(null);
+    probe.src = URL.createObjectURL(file);
+  });
+
 export default function VideoUploader({ onUploaded }: { onUploaded: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("other");
+  const [description, setDescription] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [failure, setFailure] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -37,6 +55,8 @@ export default function VideoUploader({ onUploaded }: { onUploaded: () => void }
   const reset = () => {
     setFile(null);
     setTitle("");
+    setCategory("other");
+    setDescription("");
     setProgress(null);
     setFailure("");
     if (inputRef.current) inputRef.current.value = "";
@@ -52,11 +72,15 @@ export default function VideoUploader({ onUploaded }: { onUploaded: () => void }
     const form = new FormData();
     form.append("file", file);
     form.append("videotitle", title.trim());
+    form.append("category", category);
+    form.append("description", description.trim());
 
     abortRef.current = new AbortController();
     setFailure("");
     setProgress(0);
     try {
+      const length = await measure(file);
+      if (length !== null) form.append("duration", String(length));
       await api.post("/videos", form, {
         timeout: 0,
         signal: abortRef.current.signal,
@@ -114,6 +138,18 @@ export default function VideoUploader({ onUploaded }: { onUploaded: () => void }
           <div>
             <Label htmlFor="video-title">Title (required)</Label>
             <Input id="video-title" className="mt-1" value={title} maxLength={150} disabled={uploading} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="video-category">Category</Label>
+            <select id="video-category" value={category} disabled={uploading} onChange={(e) => setCategory(e.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm">
+              {CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="video-description">Description (optional)</Label>
+            <Textarea id="video-description" className="mt-1" rows={3} maxLength={5000} disabled={uploading} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           {uploading && (
             <div className="space-y-2">

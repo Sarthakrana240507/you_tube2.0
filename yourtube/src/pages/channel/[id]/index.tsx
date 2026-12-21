@@ -5,7 +5,7 @@ import Channeltabs, { type ChannelTab } from "@/components/Channeltabs";
 import Channeldialogue from "@/components/channeldialogue";
 import { ErrorState, Spinner } from "@/components/states";
 import { Button } from "@/components/ui/button";
-import Videogrid from "@/components/Videogrid";
+import VideoFeed from "@/components/VideoFeed";
 import VideoUploader from "@/components/VideoUploader";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
@@ -36,7 +36,7 @@ function ChannelView({ id }: { id: string }) {
           {isOwner && channel.channelname && (
             <VideoUploader onUploaded={() => setUploads((n) => n + 1)} />
           )}
-          <Videogrid key={uploads} url={`/videos?uploader=${channel._id}`} emptyText="No videos uploaded yet." />
+          <VideoFeed key={uploads} url={`/videos?uploader=${channel._id}`} emptyText="No videos uploaded yet." />
         </div>
       ) : (
         <div className="max-w-2xl space-y-3 p-4 text-sm">

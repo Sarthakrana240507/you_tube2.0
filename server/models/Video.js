@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CATEGORIES } from "../utils/categories.js";
 
 const videoSchema = new mongoose.Schema(
   {
@@ -11,6 +12,9 @@ const videoSchema = new mongoose.Schema(
     videochanel: String,
     uploader: String,
     description: String,
+    category: { type: String, enum: CATEGORIES, default: "other" },
+    // Seconds. Reported by the browser at upload until the server measures it (Phase 3).
+    duration: { type: Number, min: 0 },
     videoUrl: String,
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
     views: { type: Number, default: 0, min: 0 },
@@ -22,5 +26,6 @@ const videoSchema = new mongoose.Schema(
 
 videoSchema.index({ createdAt: -1 });
 videoSchema.index({ uploader: 1, createdAt: -1 });
+videoSchema.index({ category: 1, createdAt: -1 });
 
 export default mongoose.model("Video", videoSchema);

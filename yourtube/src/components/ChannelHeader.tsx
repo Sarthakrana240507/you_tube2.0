@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { assetUrl } from "@/lib/config";
 import { SOCIAL_SITES, type Channel } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import VerifiedBadge from "./VerifiedBadge";
 
 export default function ChannelHeader({ channel, action }: { channel: Channel; action?: ReactNode }) {
   const name = channel.channelname || channel.name || "Channel";
@@ -14,7 +15,9 @@ export default function ChannelHeader({ channel, action }: { channel: Channel; a
           <AvatarFallback className="text-2xl">{name[0]}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="break-words text-2xl font-bold md:text-3xl">{name}</h1>
+          <h1 className="break-words text-2xl font-bold md:text-3xl">
+            {name} {channel.verified && <VerifiedBadge className="h-5 w-5" />}
+          </h1>
           <p className="text-sm text-muted-foreground">
             {channel.username && `@${channel.username} • `}
             {channel.subscriberCount ?? 0} {channel.subscriberCount === 1 ? "subscriber" : "subscribers"}

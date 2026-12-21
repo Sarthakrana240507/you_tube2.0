@@ -12,13 +12,13 @@ import Videopplayer from "@/components/Videopplayer";
 import api, { errorMessage } from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
-import type { Video } from "@/types";
+import type { Page, Video } from "@/types";
 
 function WatchView({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const { data: video, error, loading, reload } = useApi<Video>(`/videos/${encodeURIComponent(id)}`);
-  const { data: all } = useApi<Video[]>("/videos");
+  const { data: more } = useApi<Page<Video>>(`/videos/${encodeURIComponent(id)}/related?limit=20`);
   const commentsRef = useRef<HTMLDivElement>(null);
   const viewSent = useRef(false);
   const userId = user?._id;
@@ -39,7 +39,7 @@ function WatchView({ id }: { id: string }) {
   if (loading) return <Spinner />;
   if (error || !video) return <ErrorState message={error ?? "Video not found"} onRetry={reload} />;
 
-  const related = (all ?? []).filter((v) => v._id !== id);
+  const related = more?.items ?? [];
 
   return (
     <div className="mx-auto max-w-[1700px] p-3 md:p-6">

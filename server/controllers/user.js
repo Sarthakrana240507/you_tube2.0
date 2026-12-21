@@ -60,3 +60,9 @@ export const setRole = async (req, res) => {
   if (!user) throw new ApiError(404, "User not found");
   return ok(res, { _id: user._id, role: user.role });
 };
+
+export const setVerified = async (req, res) => {
+  const user = await users.findByIdAndUpdate(req.valid.params.id, { verified: req.valid.body.verified }, { returnDocument: "after" });
+  if (!user) throw new ApiError(404, "User not found");
+  return ok(res, { _id: user._id, verified: user.verified });
+};

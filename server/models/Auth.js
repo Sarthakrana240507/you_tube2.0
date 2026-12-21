@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema(
     // Channel
     channelname: String,
     description: String,
+    // Set by an administrator; shows the verification mark.
+    verified: { type: Boolean, default: false },
     subscriberCount: { type: Number, default: 0, min: 0 },
     socialLinks: { website: link, github: link, twitter: link, instagram: link, youtube: link },
     joinedon: { type: Date, default: Date.now },

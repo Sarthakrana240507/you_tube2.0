@@ -19,12 +19,16 @@ password, optional e-mailed sign-in code, stay signed in, see and sign out other
 username, social links, user and admin roles.
 
 **Videos** – upload MP4 or WebM (up to 100 MB) with progress, cancel and retry; watch with seek, volume,
-full screen and tap gestures; download; search; view counts.
+full screen and tap gestures; download; search; view counts; a category and description on each upload.
+
+**Discovery** – home feeds (For you, Trending, Popular, Recently uploaded), 15 categories, Explore page,
+Recently watched, related videos, infinite scrolling, and a menu on each video (Watch later, playlist,
+share, report).
 
 **Social** – like and dislike, comments with author and city, comment votes (removed at two dislikes),
 translation of comments, video owners can delete comments through the API.
 
-**Library** – watch history, watch later, liked videos, downloads.
+**Library** – watch history, watch later, liked videos, downloads, private playlists.
 
 **Real time** – who is online, and a peer-to-peer video call with screen sharing and recording.
 
@@ -32,8 +36,8 @@ translation of comments, video owners can delete comments through the API.
 
 **Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
 
-**Not built yet:** video quality levels, thumbnails, visibility settings, subscriptions, notifications,
-playlists, Creator Studio, Shorts, live streaming, admin dashboard.
+**Not built yet:** video quality levels, custom thumbnails, visibility settings, subscriptions, notifications,
+Creator Studio, Shorts, live streaming, admin dashboard (reports are saved but there is no screen to review them).
 
 ## Technology
 
@@ -156,16 +160,25 @@ Other commands (in `server/`): `npm run make:admin -- you@example.com`,
 ## User guide
 
 1. **Register** (Sign in → Create account), then open the link in the e-mail. Or use **Sign in with Google**.
-2. **Browse** on the home page, or use the search box.
+2. **Browse** on the home page: pick a chip such as Trending or Music, open **Explore**, or use the search
+   box. The three dots on a video save it, add it to a playlist, share it or report it.
 3. **Create a channel** with the camera button at the top, then drop a video on your channel page.
 4. **Watch:** tap the middle to play or pause; double tap a side to skip 10 s; triple tap the middle for the
    next video, the left for comments, the right to leave.
 5. **React:** like, dislike, save to Watch later, download (one a day on the Free plan), comment.
-6. **Library:** History, Watch later, Liked videos and Downloads are in the side menu.
+6. **Library:** History, Playlists, Watch later, Liked videos and Downloads are in the side menu.
 7. **Settings:** profile, picture, password and signed-in devices.
 
-Playlists, subscriptions, Shorts, Creator Studio and an admin dashboard do not exist yet. The only admin
-abilities today are API calls: changing roles, adding a video by URL and deleting comments.
+Subscriptions, Shorts, Creator Studio and an admin dashboard do not exist yet. The only admin abilities
+today are API calls: changing roles, marking a channel verified, adding a video by URL and deleting comments.
+
+### How the feeds are ordered
+
+- **Recently uploaded:** newest first.
+- **Popular:** views plus twice the likes.
+- **Trending:** views and likes, divided by the video's age, so new activity counts for more.
+- **For you:** categories and channels you have watched or liked first, then popular and new videos;
+  videos you already watched go last. These are fixed rules, not machine learning.
 
 ## Authentication and authorization
 

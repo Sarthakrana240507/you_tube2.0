@@ -18,14 +18,22 @@ erDiagram
   users ||--o{ histories : watched
   videos ||--o{ histories : "appears in"
   users }o--o{ videos : downloaded
+  users ||--o{ playlists : owns
+  playlists ||--o{ playlistitems : contains
+  videos ||--o{ playlistitems : "listed in"
+  users ||--o{ reports : files
+  videos ||--o{ reports : receives
 ```
 
 | Collection | Important fields | Indexes |
 |---|---|---|
-| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, socialLinks, subscriberCount, downloads, plan | unique `email`; unique `username` |
+| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, socialLinks, subscriberCount, verified, downloads, plan | unique `email`; unique `username` |
 | `sessions` | user, tokenHash, previousHash, userAgent, expiresAt | `user`; expiry (auto delete) |
 | `authtokens` | user, type (verify, reset, otp), hash, attempts, expiresAt | `user+type`, `hash`; expiry |
-| `videos` | videotitle, description, filepath or videoUrl, uploader, videochanel, views, Like, Dislike | `createdAt`; `uploader+createdAt` |
+| `videos` | videotitle, description, category, duration, filepath or videoUrl, uploader, videochanel, views, Like, Dislike | `createdAt`; `uploader+createdAt`; `category+createdAt` |
+| `playlists` | owner, title | `owner+updatedAt` |
+| `playlistitems` | playlist, videoid | unique `playlist+videoid` |
+| `reports` | reporter, videoid, reason, details, status | unique `reporter+videoid`; `status+createdAt` |
 | `comments` | videoId, userId, text, city, likes, dislikes, likedBy, dislikedBy | `videoId+createdAt` |
 | `likes`, `dislikes`, `watchlaters` | viewer, videoid | unique `viewer+videoid` |
 | `histories` | viewer, videoid, watchedAt | `viewer+watchedAt`, `viewer+videoid` |

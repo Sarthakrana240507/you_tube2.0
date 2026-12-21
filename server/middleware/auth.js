@@ -11,6 +11,9 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
   next();
 });
 
+/** Like requireAuth, but visitors without a token are allowed through. */
+export const optionalAuth = (req, res, next) => (req.headers.authorization ? requireAuth(req, res, next) : next());
+
 export const requireRole = (...roles) => (req, res, next) =>
   next(roles.includes(req.user.role) ? undefined : new ApiError(403, "You do not have permission to do that"));
 

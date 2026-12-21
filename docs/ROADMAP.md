@@ -8,7 +8,7 @@ missing live test is recorded in [PROGRESS.md](PROGRESS.md).
 |---|---|---|---|
 | 0 | Audit and foundation | Config, validation, errors, logging, health, one API client, layout, theme, fixed bugs, tests | MongoDB |
 | 1 | Authentication and users | Verified Firebase + e-mail/password, JWT + refresh, roles, reset, OTP, profile | Firebase, SMTP |
-| 2 | Home and discovery | Feeds, categories, cards, infinite scroll, skeletons | – |
+| 2 | Home and discovery | Feeds, categories, cards with menu, infinite scroll, skeletons, basic playlists and reports | – |
 | 3 | Upload and management | Storage adapter, FFmpeg pipeline, HLS, thumbnails, visibility, scheduling | FFmpeg, object storage |
 | 4 | Player and watch | Controls, quality, captions, progress, view de-duplication, related | – |
 | 5 | Social | Reactions, threaded comments, moderation, subscriptions, notifications | – |
@@ -29,10 +29,8 @@ These did nothing before the upgrade, so they are not shown until they work.
 
 | Control | Returns in |
 |---|---|
-| Category tabs | Phase 2 |
 | Subscribe button, Subscriptions link, notification bell | Phase 5 |
 | Channel tabs other than Videos and About | Phases 6–9 |
 | Voice search | Phase 10 |
-| Explore link | Phase 2 |
 | Playback, privacy and notification settings | Phase 11 |
 | Report, Help and feedback | Phase 12 |

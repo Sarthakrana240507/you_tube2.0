@@ -1,4 +1,4 @@
-import { Clock, Download, History, Home, PlusSquare, Settings, ThumbsUp, User, Youtube } from "lucide-react";
+import { Clock, Compass, Download, History, Home, ListVideo, PlusSquare, Settings, ThumbsUp, User, Youtube } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -19,7 +19,9 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }: Props) {
 
   const links = [
     { href: "/", label: "Home", icon: Home },
+    { href: "/explore", label: "Explore", icon: Compass },
     { href: "/history", label: "History", icon: History },
+    { href: "/playlists", label: "Playlists", icon: ListVideo },
     { href: "/watch-later", label: "Watch later", icon: Clock },
     { href: "/liked", label: "Liked videos", icon: ThumbsUp },
     { href: "/downloads", label: "Downloads", icon: Download },

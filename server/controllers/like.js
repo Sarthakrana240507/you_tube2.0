@@ -1,4 +1,5 @@
 import Video from "../models/Video.js";
+import { presentEntries } from "../services/feed.js";
 import Like from "../models/like.js";
 import Dislike from "../models/Dislike.js";
 import { ApiError, ok } from "../utils/http.js";
@@ -46,5 +47,5 @@ export const listLiked = async (req, res) => {
     .sort({ createdAt: -1 })
     .populate("videoid")
     .lean();
-  return ok(res, rows.filter((row) => row.videoid));
+  return ok(res, await presentEntries(rows));
 };

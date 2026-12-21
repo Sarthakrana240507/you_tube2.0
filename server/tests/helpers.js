@@ -57,6 +57,7 @@ export async function startTestApp({ verifyGoogleToken } = {}) {
       get: call("get"),
       post: call("post"),
       patch: call("patch"),
+      put: call("put"),
       delete: call("delete"),
     };
   }

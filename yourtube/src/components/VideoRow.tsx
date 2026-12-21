@@ -19,7 +19,7 @@ export default function VideoRow({ video, compact, note, action }: Props) {
         <h3 className="line-clamp-2 text-sm font-medium text-foreground">
           <Link href={`/watch/${video._id}`}>{videoTitle(video)}</Link>
         </h3>
-        <ChannelLink video={video} className="mt-1 block truncate" />
+        <ChannelLink video={video} className="mt-1" />
         <p>
           {viewCount(video)} • {timeAgo(video.createdAt)}
         </p>

@@ -9,7 +9,7 @@ export const videoSrc = (video: Video) =>
     : (video.videoUrl || "").replace(/"/g, "").trim();
 
 export const videoTitle = (video: Video) => video.videotitle || video.title || "Untitled Video";
-export const channelName = (video: Video) => video.videochanel || "Unknown channel";
+export const channelName = (video: Video) => video.videochanel || video.channel?.name || "Unknown channel";
 export const viewCount = (video: Video) =>
   `${(video.views ?? 0).toLocaleString()} ${video.views === 1 ? "view" : "views"}`;
 export const timeAgo = (date?: string) =>
