@@ -4,15 +4,16 @@ import fs from "node:fs";
 import http from "node:http";
 import request from "supertest";
 import { io as ioClient } from "socket.io-client";
-import { failed, okBody, startTestApp } from "./helpers.js";
+import { failed, okBody, startTestApp, uploadVideo } from "./helpers.js";
 
-let t, app, config, db, History, Video;
+let t, app, config, db, History, Video, processingIdle;
 
 before(async () => {
   t = await startTestApp();
   ({ app, config, db } = t);
   History = (await import("../models/history.js")).default;
   Video = (await import("../models/Video.js")).default;
+  ({ processingIdle } = await import("../services/processing.js"));
 });
 after(() => t.stop());
 
@@ -62,7 +63,7 @@ describe("users and channels", () => {
 
   test("every private route refuses anonymous callers", async () => {
     const routes = [
-      ["get", "/api/users/me"], ["patch", "/api/users/me"], ["post", "/api/users/me/avatar"], ["post", "/api/videos"],
+      ["get", "/api/users/me"], ["patch", "/api/users/me"], ["post", "/api/users/me/avatar"], ["post", "/api/uploads"],
       ["post", "/api/videos/external"], ["post", "/api/comments"], ["post", "/api/comments/translate"],
       ["patch", `/api/comments/${MISSING}`], ["delete", `/api/comments/${MISSING}`], ["post", `/api/comments/${MISSING}/like`],
       ["get", "/api/reactions/liked"], ["post", `/api/reactions/${MISSING}/like`], ["get", "/api/watch-later"],
@@ -75,37 +76,39 @@ describe("users and channels", () => {
 });
 
 describe("videos", () => {
-  const upload = (who, buffer, filename, type, fields = {}) => {
-    const req = who.post("/api/videos").attach("file", buffer, { filename, contentType: type });
-    for (const [k, v] of Object.entries({ videotitle: "First upload", ...fields })) req.field(k, v);
-    return req;
-  };
+  const announce = (who, body = {}) => who.post("/api/uploads").send({ fileName: "a.mp4", size: 100, videotitle: "Upload", ...body });
+  const media = () => fs.readdirSync(`${t.uploadDir}-media`, { recursive: true }).length;
 
-  test("upload, list, search, fetch and serve the file", async () => {
-    // The uploader and channel name come from the session, whatever the form says.
-    video = okBody(await upload(user, Buffer.from("fake-mp4"), "my clip.mp4", "video/mp4", { uploader: MISSING, videochanel: "Impostor" }), 201);
+  test("upload, list, search and fetch", async () => {
+    // The uploader and channel name come from the session, whatever the request says.
+    video = await uploadVideo(user, { uploader: MISSING, videochanel: "Impostor" }, { fileName: "my clip.mp4" });
+    await processingIdle();
     assert.equal(video.uploader, user.user._id);
     assert.equal(video.videochanel, "Asha Codes");
-    assert.match(video.filepath, /^uploads\/\d+-[\w-]+\.mp4$/);
     assert.equal(okBody(await request(app).get("/api/videos")).items.length, 1);
     assert.equal(okBody(await request(app).get("/api/videos?q=first")).items.length, 1);
     assert.equal(okBody(await request(app).get("/api/videos?q=.*zzz")).items.length, 0);
     assert.equal(okBody(await request(app).get(`/api/videos?uploader=${other.user._id}`)).items.length, 0);
     assert.equal(okBody(await request(app).get(`/api/videos/${video._id}`)).videotitle, "First upload");
-    const file = await request(app).get(`/${video.filepath}?download=1`);
-    assert.equal(file.status, 200);
-    assert.equal(file.headers["content-disposition"], "attachment");
   });
 
-  test("rejected uploads leave no file behind", async () => {
-    const before = fs.readdirSync(t.uploadDir).length;
-    failed(await upload(user, Buffer.from("x"), "a.avi", "video/x-msvideo"), 415);
-    failed(await upload(user, Buffer.from("x"), "a.html", "video/mp4"), 415);
-    failed(await upload(user, Buffer.alloc(2 * 1024 * 1024), "big.mp4", "video/mp4"), 413);
-    failed(await upload(user, Buffer.from("x"), "a.mp4", "video/mp4", { videotitle: "" }), 400);
-    failed(await upload(other, Buffer.from("x"), "a.mp4", "video/mp4"), 403);
-    failed(await user.post("/api/videos").field("videotitle", "no file"), 400);
-    assert.equal(fs.readdirSync(t.uploadDir).length, before);
+  test("rejected uploads leave nothing behind", async () => {
+    const before = media();
+    failed(await announce(user, { fileName: "a.avi" }), 415);
+    failed(await announce(user, { size: 2 * 1024 * 1024 }), 413);
+    failed(await announce(user, { videotitle: "" }), 400);
+    failed(await announce(other), 403);
+
+    // The announced size is not trusted: the real file is limited too.
+    const session = okBody(await announce(user), 201);
+    const send = (buffer, filename) => user.post(`/api${session.target.url}`).attach("file", buffer, { filename, contentType: "video/mp4" });
+    failed(await send(Buffer.from("x"), "a.html"), 415);
+    failed(await send(Buffer.alloc(2 * 1024 * 1024), "big.mp4"), 413);
+    failed(await user.post(`/api/uploads/${session.uploadId}/complete`), 409);
+    failed(await other.post(`/api${session.target.url}`), 404);
+    okBody(await user.delete(`/api/uploads/${session.uploadId}`));
+    assert.equal(media(), before);
+    assert.equal(await Video.countDocuments(), 1);
   });
 
   test("renaming the channel updates its videos", async () => {

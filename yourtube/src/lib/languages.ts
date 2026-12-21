@@ -1,0 +1,18 @@
+export const LANGUAGES = [
+  ["en", "English"],
+  ["hi", "Hindi"],
+  ["bn", "Bengali"],
+  ["mr", "Marathi"],
+  ["pa", "Punjabi"],
+  ["ta", "Tamil"],
+  ["te", "Telugu"],
+  ["ur", "Urdu"],
+  ["es", "Spanish"],
+  ["fr", "French"],
+  ["de", "German"],
+  ["pt", "Portuguese"],
+  ["ru", "Russian"],
+  ["ar", "Arabic"],
+  ["zh", "Chinese"],
+  ["ja", "Japanese"],
+] as const;

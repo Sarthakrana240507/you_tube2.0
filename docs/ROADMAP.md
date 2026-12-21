@@ -9,7 +9,7 @@ missing live test is recorded in [PROGRESS.md](PROGRESS.md).
 | 0 | Audit and foundation | Config, validation, errors, logging, health, one API client, layout, theme, fixed bugs, tests | MongoDB |
 | 1 | Authentication and users | Verified Firebase + e-mail/password, JWT + refresh, roles, reset, OTP, profile | Firebase, SMTP |
 | 2 | Home and discovery | Feeds, categories, cards with menu, infinite scroll, skeletons, basic playlists and reports | – |
-| 3 | Upload and management | Storage adapter, FFmpeg pipeline, HLS, thumbnails, visibility, scheduling | FFmpeg, object storage |
+| 3 | Upload and management | Storage adapter, FFmpeg pipeline, HLS, thumbnails, visibility, scheduling | FFmpeg, Cloudinary |
 | 4 | Player and watch | Controls, quality, captions, progress, view de-duplication, related | – |
 | 5 | Social | Reactions, threaded comments, moderation, subscriptions, notifications | – |
 | 6 | Channels and Creator Studio | Channel pages, dashboard, analytics from recorded events | – |

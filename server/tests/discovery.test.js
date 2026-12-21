@@ -1,7 +1,7 @@
 import test, { after, before, describe } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { failed, okBody, startTestApp } from "./helpers.js";
+import { failed, okBody, startTestApp, uploadVideo } from "./helpers.js";
 
 let t, app, Video, users, Report, PlaylistItem;
 let viewer, other, admin, creator;
@@ -105,15 +105,11 @@ describe("feeds", () => {
     failed(await request(app).get(`/api/videos/${MISSING}/related`), 404);
   });
 
-  test("uploads keep their category and length", async () => {
-    const upload = (fields) => {
-      const req = creator.post("/api/videos").attach("file", Buffer.from("x"), { filename: "a.mp4", contentType: "video/mp4" });
-      for (const [k, v] of Object.entries({ videotitle: "with category", ...fields })) req.field(k, v);
-      return req;
-    };
-    const saved = okBody(await upload({ category: "science", duration: "93.5" }), 201);
-    assert.deepEqual([saved.category, saved.duration], ["science", 93.5]);
-    failed(await upload({ category: "nonsense" }), 400);
+  test("uploads keep their category, and the server measures the length", async () => {
+    const saved = await uploadVideo(creator, { videotitle: "with category", category: "science" });
+    assert.deepEqual([saved.category, saved.duration], ["science", 1]);
+    failed(await creator.post("/api/uploads").send({ fileName: "a.mp4", size: 1, videotitle: "x", category: "nonsense" }), 400);
+    await (await import("../services/processing.js")).processingIdle();
     await Video.deleteOne({ _id: saved._id });
   });
 

@@ -1,8 +1,8 @@
 import Playlist from "../models/Playlist.js";
 import PlaylistItem from "../models/PlaylistItem.js";
-import Video from "../models/Video.js";
 import { presentEntries } from "../services/feed.js";
 import { ApiError, ok } from "../utils/http.js";
+import { findViewable } from "../services/access.js";
 
 const LIMIT = 100;
 
@@ -52,7 +52,7 @@ export const getPlaylist = async (req, res) => {
 export const listPlaylistVideos = async (req, res) => {
   const playlist = await own(req);
   const rows = await PlaylistItem.find({ playlist: playlist._id }).sort({ createdAt: 1 }).populate("videoid").lean();
-  return ok(res, await presentEntries(rows));
+  return ok(res, await presentEntries(rows, req.user));
 };
 
 export const deletePlaylist = async (req, res) => {
@@ -65,7 +65,7 @@ export const deletePlaylist = async (req, res) => {
 export const addToPlaylist = async (req, res) => {
   const playlist = await own(req);
   const { videoId } = req.valid.params;
-  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+  await findViewable(videoId, req.user, "_id");
   const key = { playlist: playlist._id, videoid: videoId };
   await PlaylistItem.updateOne(key, { $setOnInsert: key }, { upsert: true });
   await Playlist.updateOne({ _id: playlist._id }, { updatedAt: new Date() });

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -50,4 +51,40 @@ export function watchForErrors(page: Page, problems: string[]) {
     // React reports rendering mistakes (keys, hydration, hook order) as console errors.
     if (message.type() === "error" && !/Failed to load resource|peerjs|PeerJS/i.test(text)) problems.push(text);
   });
+}
+
+/** A real one-second video, small enough to be processed quickly. */
+export function tinyClip() {
+  const file = path.join(os.tmpdir(), "yourtube-e2e-clip.mp4");
+  if (!fs.existsSync(file)) {
+    execFileSync("ffmpeg", [
+      "-y", "-loglevel", "error",
+      "-f", "lavfi", "-i", "testsrc=size=320x240:rate=24:duration=1",
+      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", file,
+    ]);
+  }
+  return file;
+}
+
+/** An access token for API calls made by a test. */
+export async function bearer(page: Page, email: string) {
+  const login = await page.request.post("/api/auth/login", { data: { email, password: PASSWORD } });
+  return { Authorization: `Bearer ${(await login.json()).data.accessToken}` };
+}
+
+/** Uploads and publishes through the API, as the website does. */
+export async function uploadByApi(page: Page, headers: Record<string, string>, details: Record<string, unknown>, file = tinyClip()) {
+  const buffer = fs.readFileSync(file);
+  const announced = await page.request.post(`${API}/uploads`, {
+    headers,
+    data: { fileName: "clip.mp4", size: buffer.length, publish: true, ...details },
+  });
+  const session = (await announced.json()).data;
+  await page.request.post(`${API}${session.target.url}`, {
+    headers,
+    multipart: { file: { name: "clip.mp4", mimeType: "video/mp4", buffer } },
+  });
+  const done = await page.request.post(`${API}/uploads/${session.uploadId}/complete`, { headers });
+  expect(done.status()).toBe(201);
+  return (await done.json()).data;
 }

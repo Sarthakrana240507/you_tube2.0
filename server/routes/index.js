@@ -17,6 +17,9 @@ import * as download from "../controllers/download.js";
 import * as payment from "../controllers/payment.js";
 import * as playlist from "../controllers/playlist.js";
 import * as report from "../controllers/report.js";
+import * as studio from "../controllers/studio.js";
+import * as uploads from "../controllers/upload.js";
+import { AUDIENCE, LICENSES, STATUS, VISIBILITY } from "../models/Video.js";
 import { REPORT_REASONS } from "../models/Report.js";
 import { CATEGORIES } from "../utils/categories.js";
 
@@ -47,6 +50,18 @@ const feedQuery = z.object({
   sort: z.enum(["recent", "popular", "trending", "recommended"]).default("recent"),
   ...paging,
 });
+// Video details, shared by upload and edit. No defaults here: an edit changes only what it sends.
+const details = {
+  videotitle: text(150),
+  description: z.string().trim().max(5000).optional(),
+  category: z.enum(CATEGORIES).optional(),
+  tags: z.array(z.string().trim().min(1).max(30)).max(15).optional(),
+  visibility: z.enum(VISIBILITY).optional(),
+  audience: z.enum(AUDIENCE).optional(),
+  language: z.union([z.literal(""), z.string().regex(/^[a-z]{2,3}$/, "Use a language code such as en or hi")]).optional(),
+  license: z.enum(LICENSES).optional(),
+  commentsEnabled: z.boolean().optional(),
+};
 const byPlaylistVideo = validate({ params: z.object({ id: objectId, videoId: objectId }) });
 
 const avatar = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
@@ -67,31 +82,44 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
 
   // Videos
   r.get("/videos", optionalAuth, validate({ query: feedQuery }), h(video.listVideos));
+
+  // Uploading
   r.post(
-    "/videos",
+    "/uploads",
     requireAuth,
     video.requireChannel,
-    upload.single("file"),
-    (req, res, next) => next(req.file ? undefined : new ApiError(400, "Choose a video file to upload")),
-    validate({
-      body: z.object({
-        videotitle: text(150),
-        description: z.string().trim().max(5000).optional(),
-        category: z.enum(CATEGORIES).default("other"),
-        duration: z.coerce.number().min(0).max(24 * 60 * 60).optional(),
-      }),
-    }),
-    h(video.uploadVideo),
-    video.discardUpload
+    validate({ body: z.object({ fileName: text(255), size: z.number().int().positive(), publish: z.boolean().default(false), ...details, videotitle: text(150) }) }),
+    h(uploads.createSession)
   );
+  r.post("/uploads/:id/file", requireAuth, byId, uploads.requireSession, upload.single("file"), h(uploads.receiveFile));
+  r.post("/uploads/:id/complete", requireAuth, byId, h(uploads.completeUpload));
+  r.delete("/uploads/:id", requireAuth, byId, h(uploads.cancelSession));
+
+  // The creator's own videos
+  r.get("/studio/videos", requireAuth, h(studio.listMine));
+  r.get("/studio/videos/:id", requireAuth, byId, h(studio.getMine));
+  r.patch(
+    "/videos/:id",
+    requireAuth,
+    validate({
+      params: z.object({ id: objectId }),
+      body: z.object({ ...details, videotitle: text(150), status: z.enum(STATUS), publishAt: z.iso.datetime({ offset: true }) }).partial(),
+    }),
+    h(studio.updateVideo)
+  );
+  r.delete("/videos/:id", requireAuth, byId, h(studio.removeVideo));
+  r.post("/videos/:id/thumbnail", requireAuth, byId, avatar.single("image"), h(studio.setThumbnail));
+  r.delete("/videos/:id/thumbnail", requireAuth, byId, h(studio.removeThumbnail));
+  r.post("/videos/:id/reprocess", requireAuth, byId, h(studio.reprocess));
+
   r.post("/videos/external", requireAuth, requireRole("admin"), validate({ body: z.object({ title: text(150), videoUrl: z.url({ protocol: /^https?$/ }) }) }), h(video.addExternalVideo));
-  r.get("/videos/:id", byId, h(video.getVideo));
-  r.post("/videos/:id/view", byId, h(video.addView));
-  r.get("/videos/:id/related", validate({ params: z.object({ id: objectId }), query: z.object(paging) }), h(video.listRelated));
+  r.get("/videos/:id", optionalAuth, byId, h(video.getVideo));
+  r.post("/videos/:id/view", optionalAuth, byId, h(video.addView));
+  r.get("/videos/:id/related", optionalAuth, validate({ params: z.object({ id: objectId }), query: z.object(paging) }), h(video.listRelated));
 
   // Comments
   r.post("/comments/translate", requireAuth, limiter(60, 60 * 1000), validate({ body: z.object({ text: text(2000), targetLang: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/) }) }), h(comment.translateComment));
-  r.get("/comments/:videoId", byVideo, h(comment.listComments));
+  r.get("/comments/:videoId", optionalAuth, byVideo, h(comment.listComments));
   r.post("/comments", requireAuth, validate({ body: z.object({ text: commentText, videoId: objectId, language: z.string().max(10).optional() }) }), h(comment.createComment));
   r.patch("/comments/:id", requireAuth, validate({ params: z.object({ id: objectId }), body: z.object({ text: commentText }) }), h(comment.editComment));
   r.delete("/comments/:id", requireAuth, byId, h(comment.deleteComment));

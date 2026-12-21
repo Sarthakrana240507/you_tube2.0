@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import ChannelHeader from "@/components/ChannelHeader";
@@ -16,7 +17,7 @@ function ChannelView({ id }: { id: string }) {
   const { data: channel, error, loading, reload } = useApi<Channel>(`/users/${encodeURIComponent(id)}`);
   const [tab, setTab] = useState<ChannelTab>("videos");
   const [editing, setEditing] = useState(false);
-  const [uploads, setUploads] = useState(0);
+  const router = useRouter();
 
   if (loading) return <Spinner />;
   if (error || !channel) return <ErrorState message={error ?? "Channel not found"} onRetry={reload} />;
@@ -27,16 +28,23 @@ function ChannelView({ id }: { id: string }) {
     <div>
       <ChannelHeader
         channel={channel}
-        action={isOwner && <Button variant="outline" onClick={() => setEditing(true)}>Edit channel</Button>}
+        action={
+          isOwner && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild><Link href="/studio">Manage videos</Link></Button>
+              <Button variant="outline" onClick={() => setEditing(true)}>Edit channel</Button>
+            </div>
+          )
+        }
       />
       <Channeltabs active={tab} onChange={setTab} />
 
       {tab === "videos" ? (
         <div className="space-y-6 p-4">
           {isOwner && channel.channelname && (
-            <VideoUploader onUploaded={() => setUploads((n) => n + 1)} />
+            <VideoUploader onUploaded={(video) => router.push(`/studio/${video._id}`)} />
           )}
-          <VideoFeed key={uploads} url={`/videos?uploader=${channel._id}`} emptyText="No videos uploaded yet." />
+          <VideoFeed url={`/videos?uploader=${channel._id}`} emptyText="No videos uploaded yet." />
         </div>
       ) : (
         <div className="max-w-2xl space-y-3 p-4 text-sm">

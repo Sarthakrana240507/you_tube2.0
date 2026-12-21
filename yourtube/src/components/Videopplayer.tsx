@@ -1,9 +1,11 @@
+import Hls from "hls.js";
 import { Maximize, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
-import { formatDuration, videoSrc, videoTitle } from "@/lib/video";
+import { assetUrl } from "@/lib/config";
+import { formatDuration, streamSrc, videoSrc, videoTitle } from "@/lib/video";
 import type { Video } from "@/types";
 
 // Watch-time limit per video for each plan, in minutes. Gold is unlimited.
@@ -32,7 +34,30 @@ export default function Videopplayer({ video, nextVideoId, onShowComments, onClo
   const [controls, setControls] = useState(true);
   const [failed, setFailed] = useState(false);
   const [indicator, setIndicator] = useState<"forward" | "backward" | null>(null);
-  const src = videoSrc(video);
+  const stream = streamSrc(video);
+  const src = stream || videoSrc(video);
+
+  // Streams switch quality with the connection. hls.js does this where the browser cannot.
+  useEffect(() => {
+    const player = videoRef.current;
+    if (!player || !stream) return;
+    if (!Hls.isSupported()) {
+      player.src = stream;
+      return;
+    }
+    const hls = new Hls();
+    let recovered = false;
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal) return;
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+        recovered = true;
+        hls.recoverMediaError();
+      } else setFailed(true);
+    });
+    hls.loadSource(stream);
+    hls.attachMedia(player);
+    return () => hls.destroy();
+  }, [stream]);
 
   useEffect(() => {
     if (!controls || !playing) return;
@@ -131,7 +156,8 @@ export default function Videopplayer({ video, nextVideoId, onShowComments, onClo
     >
       <video
         ref={videoRef}
-        src={src}
+        src={stream ? undefined : src}
+        poster={assetUrl(video.thumbnail)}
         aria-label={videoTitle(video)}
         autoPlay
         playsInline

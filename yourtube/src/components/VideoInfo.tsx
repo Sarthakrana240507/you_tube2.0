@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import api, { errorMessage } from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
-import { timeAgo, videoSrc, videoTitle, viewCount } from "@/lib/video";
+import { publishedDate, timeAgo, videoSrc, videoTitle, viewCount } from "@/lib/video";
+import { assetUrl } from "@/lib/config";
 import type { Video } from "@/types";
 import { Button } from "./ui/button";
 import { ChannelAvatar, ChannelLink } from "./videocard";
@@ -69,7 +70,8 @@ export default function VideoInfo({ video }: { video: Video }) {
       const { data } = await api.post<{ downloads: string[]; lastDownload: string }>(`/downloads/${video._id}`);
       const link = document.createElement("a");
       // Our server answers ?download=1 with an attachment; other hosts open in a new tab.
-      link.href = video.filepath ? `${videoSrc(video)}?download=1` : videoSrc(video);
+      const stored = assetUrl(video.playback?.download);
+      link.href = stored ?? (video.filepath ? `${videoSrc(video)}?download=1` : videoSrc(video));
       link.target = "_blank";
       link.rel = "noopener";
       document.body.appendChild(link);
@@ -107,14 +109,27 @@ export default function VideoInfo({ video }: { video: Video }) {
             <Link href="/premium">{user?.isPremium ? "Premium ✓" : "Buy Premium"}</Link>
           </Button>
           <VideoMenu video={video} hideSave />
+          {user && video.uploader === user._id && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/studio/${video._id}`}>Edit video</Link>
+            </Button>
+          )}
         </div>
       </div>
 
       <div className="rounded-xl bg-secondary p-3 text-sm">
         <p className="mb-1 font-medium">
-          {viewCount(video)} • {timeAgo(video.createdAt)}
+          {viewCount(video)} • {timeAgo(publishedDate(video))}
         </p>
         <p className={`whitespace-pre-wrap ${expanded ? "" : "line-clamp-3"}`}>{description}</p>
+        {(video.tags?.length ?? 0) > 0 && (
+          <p className="mt-2 flex flex-wrap gap-2 text-blue-500">
+            {video.tags?.map((tag) => (
+              <Link key={tag} href={`/search?q=${encodeURIComponent(tag)}`}>#{tag}</Link>
+            ))}
+          </p>
+        )}
+        {video.license === "cc-by" && <p className="mt-2 text-xs text-muted-foreground">Licence: Creative Commons Attribution</p>}
         {description.length > 200 && (
           <button className="mt-2 text-xs font-semibold" onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show less" : "Show more"}

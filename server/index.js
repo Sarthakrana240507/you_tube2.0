@@ -4,6 +4,8 @@ import { connectDB, disconnectDB } from "./config/db.js";
 import { createApp } from "./app.js";
 import { attachRealtime } from "./realtime/index.js";
 import { logger } from "./utils/logger.js";
+import { recoverProcessing, stopProcessing } from "./services/processing.js";
+import { cleanupUploads } from "./services/videos.js";
 
 async function main() {
   const config = getConfig();
@@ -12,6 +14,11 @@ async function main() {
   if (!config.razorpay) logger.warn("Razorpay keys not set: real payments are disabled");
 
   await connectDB(config.dbUrl);
+
+  await recoverProcessing();
+  const tidy = () => cleanupUploads().catch((error) => logger.error("Cleanup failed", { error: error.message }));
+  tidy();
+  setInterval(tidy, 60 * 60 * 1000).unref();
 
   const server = http.createServer(createApp(config));
   const io = attachRealtime(server, config);
@@ -27,6 +34,7 @@ async function main() {
     if (closing) return;
     closing = true;
     logger.info("Shutting down", { signal });
+    stopProcessing();
     setTimeout(() => process.exit(1), 10000).unref();
     // Closing Socket.IO also closes the HTTP server.
     io.close(async () => {

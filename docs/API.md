@@ -54,9 +54,8 @@ are on, it is `{"otpRequired": true, "challenge": "<id>"}` instead.
 | Method and path | Access | Body | Data returned |
 |---|---|---|---|
 | GET `/videos` | – (token used by `sort=recommended`) | query: `q, uploader, category, sort, page, limit, before` | a *page* of videos |
-| GET `/videos/:id` | – | – | one video |
+| GET `/videos/:id` | – (owner sees hidden ones) | – | one video; 404 if not visible to you; 403 `SIGN_IN_REQUIRED` for 18+ |
 | GET `/videos/:id/related` | – | query: `page, limit, before` | a page of related videos |
-| POST `/videos` | user with a channel | multipart `file`, `videotitle`, `description?`, `category?`, `duration?` | the video (201) |
 | POST `/videos/external` | admin | `title, videoUrl` | the video (201) |
 | POST `/videos/:id/view` | – | – | `{"views":5}` |
 
@@ -68,7 +67,39 @@ later pages so that uploads made meanwhile do not repeat videos. `sort`: `recent
 Categories: `music, gaming, education, technology, entertainment, sports, news, comedy, podcasts, science,
 travel, lifestyle, tutorials, live, other`.
 
-Files are served from `/uploads/...` (add `?download=1` to download).
+A video that is ready has `thumbnail` and `playback: {hls, download}`. The addresses are signed: paths
+under `/media/<token>/...` on this server, or complete Cloudinary addresses. The owner also gets
+`processing: {state, progress, error}`, `qualities`, `publishAt` and `customThumbnail`.
+States: `uploading, queued, processing, ready, failed`. Videos from before processing existed are still
+served from `/uploads/...`.
+
+Only videos that are ready, published (or past their scheduled time) and public are listed.
+
+### Uploading (user with a channel)
+
+| Method and path | Body | Data returned |
+|---|---|---|
+| POST `/uploads` | `fileName, size, videotitle, publish`, any video details | `{"uploadId","videoId","target":{"url","fields?"}}` (201); at most 5 open uploads; expires after 24 h |
+| POST `target.url` | multipart `fields` then `file` | with no `fields` the address is on this API (send the token); otherwise it is Cloudinary (do not) |
+| POST `/uploads/:id/complete` | – | the video, now being processed (201); 415 if it is not a video |
+| DELETE `/uploads/:id` | – | `{"cancelled":true}` |
+
+### Managing your videos (owner or admin)
+
+| Method and path | Body | Data returned |
+|---|---|---|
+| GET `/studio/videos` | – | your videos with `commentCount`, `playlistCount` |
+| GET `/studio/videos/:id` | – | one of them |
+| PATCH `/videos/:id` | any of the details below | the video |
+| DELETE `/videos/:id` | – | `{"deleted":true}`; removes its comments, reactions, history entries and files |
+| POST `/videos/:id/thumbnail` | multipart `image` (JPEG, PNG, WebP ≤ 2 MB) | the video |
+| DELETE `/videos/:id/thumbnail` | – | the video, back to the automatic picture |
+| POST `/videos/:id/reprocess` | – | the video; 409 unless processing failed |
+
+Details: `videotitle` (≤150), `description` (≤5000), `category`, `tags` (≤15), `visibility`
+(`public, unlisted, private`), `status` (`draft, published, scheduled`), `publishAt` (required and in the
+future when scheduled), `audience` (`everyone, kids, adult`), `language`, `license` (`standard, cc-by`),
+`commentsEnabled`.
 
 `PATCH /users/:id/verified` (admin, `{"verified":true}`) sets a channel's verification mark.
 
@@ -77,7 +108,7 @@ Files are served from `/uploads/...` (add `?download=1` to download).
 | Method and path | Access | Body | Data returned |
 |---|---|---|---|
 | GET `/comments/:videoId` | – | – | array with author name and image |
-| POST `/comments` | user | `videoId, text, language?` | the comment (201) |
+| POST `/comments` | user | `videoId, text, language?` | the comment (201); 403 `COMMENTS_OFF` |
 | PATCH `/comments/:id` | author | `text` | the comment |
 | DELETE `/comments/:id` | author, video owner, admin | – | `{"removed":true}` |
 | POST `/comments/:id/like` · `/dislike` | user | – | `{"removed":false,"likes":1,"dislikes":0}` |

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { timeAgo, videoTitle, viewCount } from "@/lib/video";
+import { publishedDate, timeAgo, videoTitle, viewCount } from "@/lib/video";
 import type { Video } from "@/types";
 import { ChannelLink, Thumbnail } from "./videocard";
 
@@ -21,7 +21,7 @@ export default function VideoRow({ video, compact, note, action }: Props) {
         </h3>
         <ChannelLink video={video} className="mt-1" />
         <p>
-          {viewCount(video)} • {timeAgo(video.createdAt)}
+          {viewCount(video)} • {timeAgo(publishedDate(video))}
         </p>
         {!compact && video.description && <p className="mt-2 hidden line-clamp-2 sm:block">{video.description}</p>}
         {note && <p className="mt-1 text-xs">{note}</p>}

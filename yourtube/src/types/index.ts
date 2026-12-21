@@ -43,6 +43,29 @@ export interface Video {
   Like?: number;
   Dislike?: number;
   createdAt?: string;
+  publishedAt?: string;
+  tags?: string[];
+  visibility?: "public" | "unlisted" | "private";
+  status?: "draft" | "scheduled" | "published";
+  audience?: "everyone" | "kids" | "adult";
+  language?: string;
+  license?: "standard" | "cc-by";
+  commentsEnabled?: boolean;
+  /** Path or address of the picture, for videos uploaded since processing was added. */
+  thumbnail?: string;
+  /** Signed addresses, present once a stored video is ready. */
+  playback?: { hls?: string; download?: string };
+  // Only sent to the video's owner and administrators.
+  publishAt?: string;
+  processing?: { state: "uploading" | "queued" | "processing" | "ready" | "failed"; progress?: number; error?: string | null };
+  qualities?: number[];
+  customThumbnail?: boolean;
+}
+
+/** A video as its creator sees it. */
+export interface StudioVideo extends Video {
+  commentCount: number;
+  playlistCount: number;
 }
 
 export interface LibraryEntry {

@@ -19,3 +19,4 @@ build/
 # Local database and uploaded files
 .data/
 uploads/
+uploads-media/

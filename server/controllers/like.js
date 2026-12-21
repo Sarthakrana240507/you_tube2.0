@@ -2,7 +2,8 @@ import Video from "../models/Video.js";
 import { presentEntries } from "../services/feed.js";
 import Like from "../models/like.js";
 import Dislike from "../models/Dislike.js";
-import { ApiError, ok } from "../utils/http.js";
+import { ok } from "../utils/http.js";
+import { findViewable } from "../services/access.js";
 
 /** Counts come from the reaction records, so they cannot drift or go negative. */
 export async function syncCounts(videoId) {
@@ -17,7 +18,7 @@ export async function syncCounts(videoId) {
 const toggle = (Mine, Other) => async (req, res) => {
   const { videoId } = req.valid.params;
   const key = { viewer: req.user._id, videoid: videoId };
-  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+  await findViewable(videoId, req.user, "_id");
 
   const removed = await Mine.findOneAndDelete(key);
   if (!removed) {
@@ -47,5 +48,5 @@ export const listLiked = async (req, res) => {
     .sort({ createdAt: -1 })
     .populate("videoid")
     .lean();
-  return ok(res, await presentEntries(rows));
+  return ok(res, await presentEntries(rows, req.user));
 };

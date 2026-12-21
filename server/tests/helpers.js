@@ -2,10 +2,39 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import request from "supertest";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
 export const PASSWORD = "correct-horse-9";
+
+const clips = new Map();
+/** A real, tiny video made with FFmpeg, so that processing has something to work on. */
+export function sampleVideo({ width = 320, height = 240, seconds = 1 } = {}) {
+  const key = `${width}x${height}x${seconds}`;
+  if (!clips.has(key)) {
+    const file = path.join(os.tmpdir(), `yourtube-clip-${process.pid}-${key}.mp4`);
+    execFileSync("ffmpeg", [
+      "-y", "-loglevel", "error",
+      "-f", "lavfi", "-i", `testsrc=size=${width}x${height}:rate=24:duration=${seconds}`,
+      "-f", "lavfi", "-i", `sine=duration=${seconds}`,
+      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", file,
+    ]);
+    clips.set(key, fs.readFileSync(file));
+    fs.rmSync(file);
+  }
+  return clips.get(key);
+}
+
+/** The whole upload: announce, send, confirm. Returns the video, still being processed. */
+export async function uploadVideo(who, details = {}, { buffer = sampleVideo(), fileName = "clip.mp4" } = {}) {
+  const session = okBody(
+    await who.post("/api/uploads").send({ fileName, size: buffer.length, videotitle: "First upload", publish: true, ...details }),
+    201
+  );
+  okBody(await who.post(`/api${session.target.url}`).attach("file", buffer, { filename: fileName, contentType: "video/mp4" }));
+  return okBody(await who.post(`/api/uploads/${session.uploadId}/complete`), 201);
+}
 
 export async function startTestApp({ verifyGoogleToken } = {}) {
   const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), "yourtube-test-"));
@@ -65,7 +94,9 @@ export async function startTestApp({ verifyGoogleToken } = {}) {
   async function stop() {
     await db.disconnectDB();
     await mongo.stop();
+    (await import("../services/processing.js")).stopProcessing();
     fs.rmSync(uploadDir, { recursive: true, force: true });
+    fs.rmSync(`${uploadDir}-media`, { recursive: true, force: true });
     fs.rmSync(outbox, { force: true });
   }
 

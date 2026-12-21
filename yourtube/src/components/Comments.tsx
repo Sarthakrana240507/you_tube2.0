@@ -25,7 +25,7 @@ const languages = [
   ["ru", "Russian"],
 ];
 
-export default function Comments({ videoId }: { videoId: string }) {
+export default function Comments({ videoId, closed }: { videoId: string; closed?: boolean }) {
   const { user } = useAuth();
   const { data: comments, error, loading, reload, setData } = useApi<Comment[]>(`/comments/${videoId}`);
   const [text, setText] = useState("");
@@ -107,7 +107,11 @@ export default function Comments({ videoId }: { videoId: string }) {
         </label>
       </div>
 
-      {user ? (
+      {closed ? (
+        <p className="rounded-xl bg-secondary p-4 text-center text-sm text-muted-foreground">
+          The creator has turned off new comments.
+        </p>
+      ) : user ? (
         <div className="flex gap-3">
           <Avatar className="h-10 w-10">
             <AvatarImage src={assetUrl(user.image)} alt="" />

@@ -40,6 +40,7 @@ test("theme choice persists after reload", async ({ page }) => {
 });
 
 test("create channel, upload, watch, react, save, comment, search, download, upgrade", async ({ page }) => {
+  test.setTimeout(150_000);
   await signIn(page, "asha@example.com", "Asha");
   await page.goto("/");
 
@@ -53,8 +54,13 @@ test("create channel, upload, watch, react, save, comment, search, download, upg
   await page.getByLabel("Title (required)").fill("My first tutorial");
   await page.getByLabel("Category").selectOption("education");
   await page.getByRole("button", { name: "Upload", exact: true }).click();
-  await expect(page.getByRole("link", { name: "My first tutorial", exact: true }).last()).toBeVisible();
+  // The upload leads to the video's edit page, which follows the processing.
+  await expect(page).toHaveURL(/\/studio\/[a-f0-9]{24}$/);
+  await expect(page.getByRole("status")).toHaveText("Public", { timeout: 60_000 });
+  await expect(page.getByText(/^Qualities: /)).toBeVisible();
 
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Your channel" }).click();
+  await expect(page.getByRole("link", { name: "My first tutorial", exact: true }).last()).toBeVisible();
   await page.getByRole("tab", { name: "About" }).click();
   await expect(page.getByText("No description yet.")).toBeVisible();
 

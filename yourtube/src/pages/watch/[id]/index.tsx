@@ -1,4 +1,5 @@
 import { Phone } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 import Comments from "@/components/Comments";
@@ -9,20 +10,30 @@ import { Button } from "@/components/ui/button";
 import VideoCall from "@/components/VideoCall";
 import VideoInfo from "@/components/VideoInfo";
 import Videopplayer from "@/components/Videopplayer";
+import { isProcessing, statusLabel } from "@/components/VideoStatus";
 import api, { errorMessage } from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
+import { usePolling } from "@/lib/usePolling";
 import type { Page, Video } from "@/types";
 
 function WatchView({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
-  const { data: video, error, loading, reload } = useApi<Video>(`/videos/${encodeURIComponent(id)}`);
+  const { data: video, error, loading, reload, setData } = useApi<Video>(`/videos/${encodeURIComponent(id)}`);
   const { data: more } = useApi<Page<Video>>(`/videos/${encodeURIComponent(id)}/related?limit=20`);
   const commentsRef = useRef<HTMLDivElement>(null);
   const viewSent = useRef(false);
   const userId = user?._id;
-  const loaded = Boolean(video);
+  // Only a video that can play counts as watched.
+  const loaded = Boolean(video) && !isProcessing(video) && video?.processing?.state !== "failed";
+
+  usePolling(isProcessing(video), () => {
+    api
+      .get<Video>(`/videos/${encodeURIComponent(id)}`)
+      .then(({ data }) => setData(() => data))
+      .catch((err) => console.warn("Could not refresh:", errorMessage(err)));
+  });
 
   // One view per page visit (repeat-view protection arrives in Phase 4).
   useEffect(() => {
@@ -37,7 +48,18 @@ function WatchView({ id }: { id: string }) {
   }, [loaded, id, userId]);
 
   if (loading) return <Spinner />;
-  if (error || !video) return <ErrorState message={error ?? "Video not found"} onRetry={reload} />;
+  if (error || !video) {
+    return (
+      <>
+        <ErrorState message={error ?? "Video not found"} onRetry={reload} />
+        {!userId && (
+          <p className="text-center">
+            <Link href={`/login?next=${encodeURIComponent(router.asPath)}`} className="text-sm underline">Sign in</Link>
+          </p>
+        )}
+      </>
+    );
+  }
 
   const related = more?.items ?? [];
 
@@ -45,15 +67,23 @@ function WatchView({ id }: { id: string }) {
     <div className="mx-auto max-w-[1700px] p-3 md:p-6">
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
         <div className="space-y-4 xl:col-span-3">
-          <Videopplayer
-            video={video}
-            nextVideoId={related[0]?._id}
-            onShowComments={() => commentsRef.current?.scrollIntoView({ behavior: "smooth" })}
-            onCloseSite={() => router.push("/")}
-          />
+          {isProcessing(video) || video.processing?.state === "failed" ? (
+            // Only the owner gets this far before a video is ready.
+            <div role="status" className="flex aspect-video flex-col items-center justify-center gap-3 rounded-xl bg-black p-4 text-center text-white">
+              <p>{statusLabel(video)}</p>
+              <Link href={`/studio/${video._id}`} className="text-sm underline">Open in your videos</Link>
+            </div>
+          ) : (
+            <Videopplayer
+              video={video}
+              nextVideoId={related[0]?._id}
+              onShowComments={() => commentsRef.current?.scrollIntoView({ behavior: "smooth" })}
+              onCloseSite={() => router.push("/")}
+            />
+          )}
           <VideoInfo key={userId ?? "guest"} video={video} />
           <div ref={commentsRef}>
-            <Comments videoId={id} />
+            <Comments videoId={id} closed={video.commentsEnabled === false} />
           </div>
         </div>
         <aside className="space-y-4">

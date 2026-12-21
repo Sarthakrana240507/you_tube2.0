@@ -1,6 +1,6 @@
 // Runs after smoke.spec.ts, which expects an empty database at its start.
 import { expect, test, type Page } from "@playwright/test";
-import { API, PASSWORD, signIn, watchForErrors } from "./helpers";
+import { API, bearer, signIn, uploadByApi, watchForErrors } from "./helpers";
 
 let problems: string[] = [];
 
@@ -20,22 +20,17 @@ const openMenu = async (page: Page, title: string) => {
 };
 
 test("seed: a channel with more videos than one page holds", async ({ page }) => {
+  test.setTimeout(120_000);
   await signIn(page, "dee@example.com", "Dee");
-  const login = await page.request.post("/api/auth/login", { data: { email: "dee@example.com", password: PASSWORD } });
-  const headers = { Authorization: `Bearer ${(await login.json()).data.accessToken}` };
+  const headers = await bearer(page, "dee@example.com");
   await page.request.patch(`${API}/users/me`, { headers, data: { channelname: "Dee Discovers" } });
   for (let i = 1; i <= 14; i += 1) {
-    const response = await page.request.post(`${API}/videos`, {
-      headers,
-      multipart: {
-        file: { name: "clip.mp4", mimeType: "video/mp4", buffer: Buffer.from("not really a video") },
-        videotitle: `Discovery ${String(i).padStart(2, "0")}`,
-        category: i <= 3 ? "travel" : "science",
-        duration: "65",
-      },
-    });
-    expect(response.status()).toBe(201);
+    await uploadByApi(page, headers, { videotitle: `Discovery ${String(i).padStart(2, "0")}`, category: i <= 3 ? "travel" : "science" });
   }
+  // Videos are listed once their processing has finished.
+  await expect
+    .poll(async () => (await (await page.request.get(`${API}/videos?q=Discovery`)).json()).data.total, { timeout: 90_000 })
+    .toBe(14);
 });
 
 test("visitor: infinite scroll without repeats, categories, explore", async ({ page }) => {
@@ -45,7 +40,7 @@ test("visitor: infinite scroll without repeats, categories, explore", async ({ p
   await expect(cards(page)).toHaveCount(14);
   const titles = await cards(page).allTextContents();
   expect(new Set(titles).size).toBe(14);
-  await expect(page.getByText("1:05").first()).toBeVisible();
+  await expect(page.getByText("0:01").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Travel" }).click();
   await expect(page).toHaveURL(/category=travel/);

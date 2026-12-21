@@ -22,6 +22,8 @@ erDiagram
   playlists ||--o{ playlistitems : contains
   videos ||--o{ playlistitems : "listed in"
   users ||--o{ reports : files
+  users ||--o{ uploadsessions : starts
+  videos ||--o| uploadsessions : "being uploaded"
   videos ||--o{ reports : receives
 ```
 
@@ -30,7 +32,8 @@ erDiagram
 | `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, socialLinks, subscriberCount, verified, downloads, plan | unique `email`; unique `username` |
 | `sessions` | user, tokenHash, previousHash, userAgent, expiresAt | `user`; expiry (auto delete) |
 | `authtokens` | user, type (verify, reset, otp), hash, attempts, expiresAt | `user+type`, `hash`; expiry |
-| `videos` | videotitle, description, category, duration, filepath or videoUrl, uploader, videochanel, views, Like, Dislike | `createdAt`; `uploader+createdAt`; `category+createdAt` |
+| `videos` | videotitle, description, category, tags, duration, visibility, status, publishAt, publishedAt, audience, language, license, commentsEnabled, media (where the files are), processing (state, progress, error, attempts), uploader, videochanel, views, Like, Dislike | `createdAt`; `uploader+createdAt`; `userId+createdAt`; `category+createdAt`; `processing.state` |
+| `uploadsessions` | owner, videoid, provider, extension, size, received, expiresAt | `owner`; `expiresAt` |
 | `playlists` | owner, title | `owner+updatedAt` |
 | `playlistitems` | playlist, videoid | unique `playlist+videoid` |
 | `reports` | reporter, videoid, reason, details, status | unique `reporter+videoid`; `status+createdAt` |
@@ -40,3 +43,7 @@ erDiagram
 
 A channel is part of its user record. `Like`, `Dislike` and `subscriberCount` are stored totals;
 `videochanel` is a copy of the channel name, updated when the channel is renamed.
+
+Video files are never stored in MongoDB: a video record holds file names (or the Cloudinary public id).
+Records from before processing existed have `filepath` or `videoUrl` and none of the publishing fields; they
+count as public, published and ready.

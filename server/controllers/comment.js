@@ -3,6 +3,7 @@ import Comment from "../models/Comment.js";
 import Video from "../models/Video.js";
 import users from "../models/Auth.js";
 import { ApiError, ok } from "../utils/http.js";
+import { findViewable } from "../services/access.js";
 import { getCityFromIP } from "../utils/getCity.js";
 import { escapeHtml, sendMail } from "../services/mailer.js";
 
@@ -10,6 +11,7 @@ const AUTHOR = { path: "userId", select: "name channelname image" };
 const DISLIKES_BEFORE_REMOVAL = 2;
 
 export const listComments = async (req, res) => {
+  await findViewable(req.valid.params.videoId, req.user, "_id");
   const comments = await Comment.find({ videoId: req.valid.params.videoId })
     .sort({ createdAt: -1 })
     .populate(AUTHOR)
@@ -24,7 +26,8 @@ const toPlain = (comment) => {
 
 export const createComment = async (req, res) => {
   const { text, videoId, language } = req.valid.body;
-  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+  const video = await findViewable(videoId, req.user, "commentsEnabled");
+  if (video.commentsEnabled === false) throw new ApiError(403, "Comments are turned off for this video", "COMMENTS_OFF");
 
   const city = await getCityFromIP(req.ip);
   const comment = await Comment.create({ text, videoId, userId: req.user._id, language, city });
@@ -58,6 +61,9 @@ export const deleteComment = async (req, res) => {
 async function vote(req, field, opposite) {
   const { id } = req.valid.params;
   const userId = req.user._id;
+  const target = await Comment.findById(id).select("videoId").lean();
+  if (!target) throw new ApiError(404, "Comment not found");
+  await findViewable(target.videoId, req.user, "_id");
   const undone = await Comment.updateOne({ _id: id, [field]: userId }, { $pull: { [field]: userId } });
   if (!undone.modifiedCount) {
     await Comment.updateOne({ _id: id }, { $addToSet: { [field]: userId }, $pull: { [opposite]: userId } });

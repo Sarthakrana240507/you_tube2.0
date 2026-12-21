@@ -1,14 +1,18 @@
 import { formatDistanceToNow } from "date-fns";
-import { API_URL } from "./config";
+import { API_URL, assetUrl } from "./config";
 import type { Video } from "@/types";
 
-/** Playable address of a video: an uploaded file or an external URL. */
+/** The adaptive stream of a processed video. */
+export const streamSrc = (video: Video) => assetUrl(video.playback?.hls);
+
+/** Playable address of a video without a stream: an older uploaded file or an external URL. */
 export const videoSrc = (video: Video) =>
   video.filepath
     ? `${API_URL}/${video.filepath.replace(/\\/g, "/")}`
     : (video.videoUrl || "").replace(/"/g, "").trim();
 
 export const videoTitle = (video: Video) => video.videotitle || video.title || "Untitled Video";
+export const publishedDate = (video: Video) => video.publishedAt ?? video.createdAt;
 export const channelName = (video: Video) => video.videochanel || video.channel?.name || "Unknown channel";
 export const viewCount = (video: Video) =>
   `${(video.views ?? 0).toLocaleString()} ${video.views === 1 ? "view" : "views"}`;

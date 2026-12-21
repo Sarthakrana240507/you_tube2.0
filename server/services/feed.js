@@ -2,14 +2,20 @@ import mongoose from "mongoose";
 import History from "../models/history.js";
 import Like from "../models/like.js";
 import Video from "../models/Video.js";
+import { canView, isManager, listedFilter } from "./access.js";
+import { mediaUrls } from "./media.js";
 
 const CHANNEL_FIELDS = "channelname name image verified";
 const HOUR = 60 * 60 * 1000;
 
-/** Turns stored records into what the website shows. Never includes private account fields. */
-export async function presentVideos(videos) {
+/**
+ * Turns stored records into what the website shows. Never includes private account fields,
+ * storage details, or (for other people) the processing state.
+ */
+export async function presentVideos(videos, viewer) {
   await Video.populate(videos, { path: "userId", select: CHANNEL_FIELDS });
-  return videos.map(({ userId, score, ...video }) => {
+  return videos.map((record) => {
+    const { userId, score: _score, released: _released, media, processing, ...video } = record;
     // Older records were saved with stray quotes around the URL.
     if (video.videoUrl) video.videoUrl = video.videoUrl.replace(/"/g, "").trim();
     if (userId?._id) {
@@ -20,24 +26,38 @@ export async function presentVideos(videos) {
         verified: Boolean(userId.verified),
       };
     }
+    const ready = !processing?.state || processing.state === "ready";
+    const urls = mediaUrls(record);
+    if (urls) {
+      video.thumbnail = urls.thumbnail;
+      if (ready) video.playback = { hls: urls.hls, download: urls.download };
+    }
+    if (isManager(record, viewer)) {
+      video.processing = processing?.state ? processing : { state: "ready" };
+      video.qualities = media?.renditions?.map((r) => r.quality) ?? [];
+      video.customThumbnail = Boolean(media?.customThumbnail);
+    } else {
+      delete video.publishAt;
+    }
     return video;
   });
 }
 
-/** Library entries ({ videoid: video }) shown with the same channel details as feed cards. */
-export async function presentEntries(rows) {
-  const present = rows.filter((row) => row.videoid);
-  const shown = await presentVideos(present.map((row) => row.videoid));
-  return present.map((row, i) => ({ ...row, videoid: shown[i] }));
+/** Library entries ({ videoid: video }) this person may still see, with channel details. */
+export async function presentEntries(rows, viewer) {
+  const visible = rows.filter((row) => row.videoid && canView(row.videoid, viewer));
+  const shown = await presentVideos(visible.map((row) => row.videoid), viewer);
+  return visible.map((row, i) => ({ ...row, videoid: shown[i] }));
 }
 
 const oneIf = (condition, points) => ({ $cond: [condition, points, 0] });
 const views = { $ifNull: ["$views", 0] };
 const popularity = { $log10: { $add: [views, 1] } };
-const hoursOld = (now) => ({ $max: [0, { $divide: [{ $subtract: [now, "$createdAt"] }, HOUR] }] });
+const hoursOld = (now) => ({ $max: [0, { $divide: [{ $subtract: [now, "$released"] }, HOUR] }] });
 
 /** What someone has watched and liked, used to rank their recommendations. */
-async function tasteOf(viewer) {
+async function tasteOf(viewerId) {
+  const viewer = viewerId._id ?? viewerId;
   const [watched, liked] = await Promise.all([
     History.find({ viewer }).sort({ watchedAt: -1 }).limit(100).select("videoid").lean(),
     Like.find({ viewer }).sort({ createdAt: -1 }).limit(100).select("videoid").lean(),
@@ -92,8 +112,15 @@ const scores = {
  */
 export async function getFeed({ sort = "recent", filter = {}, page = 1, limit = 12, before, viewer, source }) {
   const now = before ? new Date(before) : new Date();
-  const match = { ...filter, createdAt: { $lte: now } };
-  if (source) match._id = { $ne: new mongoose.Types.ObjectId(source._id) };
+  const match = {
+    $and: [
+      filter,
+      listedFilter({ viewer, now }),
+      // Old records have no publication time; their upload time stands in.
+      { $or: [{ publishedAt: { $lte: now } }, { publishedAt: null, createdAt: { $lte: now } }] },
+      ...(source ? [{ _id: { $ne: new mongoose.Types.ObjectId(source._id) } }] : []),
+    ],
+  };
 
   // Without a signed-in viewer there is nothing to personalise.
   const order = sort === "recommended" && !viewer ? "trending" : sort;
@@ -102,8 +129,9 @@ export async function getFeed({ sort = "recent", filter = {}, page = 1, limit = 
   const [rows, total] = await Promise.all([
     Video.aggregate([
       { $match: match },
+      { $addFields: { released: { $ifNull: ["$publishedAt", "$createdAt"] } } },
       { $addFields: { score: scores[order]({ now, taste, source }) } },
-      { $sort: { score: -1, createdAt: -1, _id: -1 } },
+      { $sort: { score: -1, released: -1, _id: -1 } },
       { $skip: (page - 1) * limit },
       { $limit: limit + 1 },
     ]),

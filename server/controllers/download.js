@@ -1,12 +1,12 @@
 import users from "../models/Auth.js";
-import Video from "../models/Video.js";
 import { presentVideos } from "../services/feed.js";
 import { ApiError, ok } from "../utils/http.js";
+import { canView, findViewable } from "../services/access.js";
 
 export const recordDownload = async (req, res) => {
   const { videoId } = req.valid.params;
   const user = req.user;
-  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+  await findViewable(videoId, user, "_id");
 
   const now = new Date();
   if (!user.isPremium && user.lastDownload?.toDateString() === now.toDateString()) {
@@ -21,5 +21,6 @@ export const recordDownload = async (req, res) => {
 
 export const listDownloads = async (req, res) => {
   const user = await users.findById(req.user._id).populate("downloads").lean();
-  return ok(res, await presentVideos(user.downloads.filter(Boolean)));
+  const videos = user.downloads.filter((video) => video && canView(video, req.user));
+  return ok(res, await presentVideos(videos, req.user));
 };

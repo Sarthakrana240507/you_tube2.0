@@ -4,6 +4,6 @@ export const API_URL = (
 ).replace(/\/$/, "");
 
 /** Uploaded images are stored as paths on the API server. */
-export const assetUrl = (path?: string) => (path?.startsWith("/uploads/") ? `${API_URL}${path}` : path);
+export const assetUrl = (path?: string) => (path && /^\/(uploads|media)\//.test(path) ? `${API_URL}${path}` : path);
 
 export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || API_URL;

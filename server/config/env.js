@@ -27,6 +27,10 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: optional,
   ALLOW_TEST_PAYMENTS: z.enum(["true", "false"]).default("false"),
   UPLOAD_DIR: optional,
+  MEDIA_DIR: optional,
+  FFMPEG_PATH: optional,
+  FFPROBE_PATH: optional,
+  CLOUDINARY_URL: optional,
   MAX_UPLOAD_MB: z.coerce.number().positive().default(100),
   JWT_SECRET: optional,
   APP_URL: optional,
@@ -56,6 +60,11 @@ export function loadConfig(source) {
   }
   if (isProduction && !env.JWT_SECRET) {
     throw new Error("Invalid environment configuration:\n  - JWT_SECRET is required in production");
+  }
+
+  const cloud = /^cloudinary:\/\/([^:]+):([^@]+)@([\w-]+)$/.exec(env.CLOUDINARY_URL || "");
+  if (env.CLOUDINARY_URL && !cloud) {
+    throw new Error("Invalid environment configuration:\n  - CLOUDINARY_URL must look like cloudinary://key:secret@cloud-name");
   }
 
   const corsOrigins = (env.CORS_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000")
@@ -88,6 +97,12 @@ export function loadConfig(source) {
     allowTestPayments: !isProduction && env.ALLOW_TEST_PAYMENTS === "true",
     uploadDir: path.resolve(serverRoot, env.UPLOAD_DIR || "uploads"),
     maxUploadBytes: Math.floor(env.MAX_UPLOAD_MB * 1024 * 1024),
+    // Uploaded videos and what is made from them. Served only through signed addresses.
+    mediaDir: path.resolve(serverRoot, env.MEDIA_DIR || `${env.UPLOAD_DIR || "uploads"}-media`),
+    ffmpegPath: env.FFMPEG_PATH || "ffmpeg",
+    ffprobePath: env.FFPROBE_PATH || "ffprobe",
+    // With this set, new videos are stored and converted by Cloudinary instead of on this disk.
+    cloudinary: cloud ? { apiKey: cloud[1], apiSecret: cloud[2], cloudName: cloud[3] } : null,
   };
 }
 

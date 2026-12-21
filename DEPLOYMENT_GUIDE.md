@@ -1,11 +1,10 @@
 # Deployment
 
 Website on Vercel, API on Render (or similar), database on MongoDB Atlas.
-This version has not been deployed yet; follow these steps and check each one.
+Follow these steps and check each one.
 
 ## 1. Database
 Create a MongoDB Atlas cluster and user, allow your API host's network access, and copy the connection string.
-(The cluster used earlier no longer exists.)
 
 ## 2. API (Render → New → Web Service)
 - Root directory `server`, build `npm ci --omit=dev`, start `npm start`, health check `/api/health`
@@ -20,6 +19,7 @@ Create a MongoDB Atlas cluster and user, allow your API host's network access, a
 | `APP_URL` | the same website address |
 | `TRUST_PROXY` | `2` (Vercel forwards sign-in requests through Render's proxy) |
 | `EMAIL_USER`, `EMAIL_PASS` | working Gmail app password |
+| `CLOUDINARY_URL` | from the Cloudinary dashboard; see below |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | optional |
 
 The server refuses to start in production without `DB_URL`, `JWT_SECRET` and `CORS_ORIGINS`.
@@ -35,5 +35,11 @@ Firebase console → Authentication → Settings → Authorized domains → add 
 ## 5. Check
 Register, click the e-mailed link, sign in, reload the page, upload a video.
 
-**Storage warning:** uploaded files are written to the server's disk. Free hosts erase it on each deploy.
-Cloud storage arrives in Phase 3.
+## Video storage
+Free hosts erase their disk on each deploy and have little processing power, so set `CLOUDINARY_URL` on the
+API. Create a free account at cloudinary.com, copy the "API environment variable" from the dashboard and enter
+it as a secret on the host. Never commit it. The free plan has a monthly usage limit. Profile pictures are
+still stored on the server's disk.
+
+After a deploy, check that `GET /api/videos` answers in the expected shape, not only `/api/health`. If old
+code is still running, deploy again with a cleared build cache.

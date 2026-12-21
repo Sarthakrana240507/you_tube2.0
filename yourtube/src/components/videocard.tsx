@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "@/lib/config";
-import { channelName, formatDuration, timeAgo, videoSrc, videoTitle, viewCount } from "@/lib/video";
+import { channelName, formatDuration, publishedDate, timeAgo, videoSrc, videoTitle, viewCount } from "@/lib/video";
 import type { Video } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import VerifiedBadge from "./VerifiedBadge";
@@ -32,13 +32,17 @@ function useNearScreen<T extends Element>() {
 export function Thumbnail({ video, className = "" }: { video: Video; className?: string }) {
   const { ref, near } = useNearScreen<HTMLAnchorElement>();
   const [measured, setMeasured] = useState<number>();
-  const src = videoSrc(video);
+  // Processed videos have a picture; older ones show a frame of the file itself.
+  const picture = assetUrl(video.thumbnail);
+  const src = video.playback ? "" : videoSrc(video);
   const length = video.duration ?? measured;
   const duration = length ? formatDuration(length) : "";
 
   return (
     <Link ref={ref} href={`/watch/${video._id}`} className={`relative block aspect-video overflow-hidden rounded-lg bg-muted ${className}`}>
-      {!src ? (
+      {picture ? (
+        <img src={picture} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" />
+      ) : !src ? (
         <span className="flex h-full items-center justify-center text-sm text-muted-foreground">No preview</span>
       ) : (
         near && (
@@ -106,7 +110,7 @@ export default function VideoCard({ video }: { video: Video }) {
           </h3>
           <ChannelLink video={video} className="mt-1" />
           <p>
-            {viewCount(video)} • {timeAgo(video.createdAt)}
+            {viewCount(video)} • {timeAgo(publishedDate(video))}
           </p>
         </div>
         <VideoMenu video={video} />

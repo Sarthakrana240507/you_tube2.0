@@ -7,7 +7,8 @@
 | 0 – Audit and foundation | **Complete** (manual checks listed below) |
 | 1 – Authentication and users | **Complete** in code and automated tests (manual checks listed below) |
 | 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
-| 3–15 | Not started. **Next: Phase 3 – upload, video processing and storage** |
+| 3 – Upload, processing, storage | **Complete** in code and tests, including the real Cloudinary account; live check below |
+| 4–15 | Not started |
 
 ## Phase 0 – what was done
 
@@ -127,16 +128,37 @@ API and website must be deployed together.
 
 **Tests:** 56 backend and 13 browser tests passed; type check, lint and production build passed.
 
+## Phase 3 – what was done
+
+- Upload in three steps (announce, send, confirm) with drag and drop, progress, cancel, retry and expiry of
+  abandoned uploads.
+- FFmpeg pipeline: file check, metadata, thumbnail, HLS at up to 360p/480p/720p/1080p, progress, retry, and
+  recovery after a restart. Adaptive playback with hls.js.
+- Drafts, scheduling, public/unlisted/private, 18+ and comment settings, enforced by the server everywhere a
+  video is listed or opened. Signed media addresses.
+- "Your videos" and edit pages: details, thumbnail, processing state, counts, comment removal, delete.
+- Cloudinary driver: signed direct upload, streaming profile, signed delivery, thumbnails, delete.
+
+**Database:** new publishing, media and processing fields on `videos`; new `uploadsessions`. Nothing removed.
+**API change:** `POST /api/videos` (one multipart request) is replaced by `/api/uploads`, so deploy the API
+and website together.
+
+**Tests (21 December 2026):** 74 backend (5 of them against a stand-in for Cloudinary) and 14 browser tests
+passed; type check, lint and production build passed.
+
+**Cloudinary, checked on the real account (21 December 2026):** `npm run check:cloudinary` passed (signed direct
+upload, 360p/480p/720p from a 720p source, signed playlists and segments play, unsigned address refused,
+thumbnail, download, custom thumbnail, delete), and the browser journey in `e2e/video-manage.spec.ts` passed with
+`CLOUDINARY_URL` set. The free plan's largest video size was not tested; the site limits uploads to 100 MB.
+
 ## Not verified (needs you)
 
 1. Razorpay checkout (no keys) and a video call between two real devices.
 
 ## Known limitations carried forward
 
-- Uploaded files are on local disk and public by address (Phase 3).
+- Profile pictures are on the server's disk and are lost on redeploy. Old video files stay public by address.
 - Views can be inflated by reloading (Phase 4), which also affects Trending and Popular. No admin dashboard (Phase 12).
-- Video length is reported by the uploader's browser until the server measures it (Phase 3).
-- Thumbnails are the first frame of the video (custom thumbnails in Phase 3).
 - Payment confirmation has no webhook or transaction record (Phase 13).
 - No security headers yet (Phase 14).
 - `yourtube/.env.local` contains e-mail credentials that the website never uses; they can be removed.

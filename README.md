@@ -18,8 +18,14 @@ and the current state in [docs/PROGRESS.md](docs/PROGRESS.md).
 password, optional e-mailed sign-in code, stay signed in, see and sign out other devices, profile picture,
 username, social links, user and admin roles.
 
-**Videos** – upload MP4 or WebM (up to 100 MB) with progress, cancel and retry; watch with seek, volume,
-full screen and tap gestures; download; search; view counts; a category and description on each upload.
+**Videos** – upload MP4, WebM, MOV or MKV (up to 100 MB) by drag and drop, with progress, cancel and retry.
+The server converts each video to HLS in up to four qualities (360p, 480p, 720p, 1080p, never above the
+original) with adaptive playback. Watch with seek, volume, full screen and tap gestures; download; search;
+view counts.
+
+**Managing videos** – a "Your videos" page to edit title, description, category, tags, audience, language and
+licence; publish, keep as draft or schedule; make public, unlisted or private; replace the thumbnail; turn
+comments off; follow processing and retry a failure; see views, likes and comments; remove comments; delete.
 
 **Discovery** – home feeds (For you, Trending, Popular, Recently uploaded), 15 categories, Explore page,
 Recently watched, related videos, infinite scrolling, and a menu on each video (Watch later, playlist,
@@ -36,8 +42,9 @@ translation of comments, video owners can delete comments through the API.
 
 **Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
 
-**Not built yet:** video quality levels, custom thumbnails, visibility settings, subscriptions, notifications,
-Creator Studio, Shorts, live streaming, admin dashboard (reports are saved but there is no screen to review them).
+**Not built yet:** manual quality selection and captions, subscriptions, notifications, a Creator Studio
+dashboard with analytics over time, Shorts, live streaming, admin dashboard (reports are saved but there is no
+screen to review them).
 
 ## Technology
 
@@ -48,12 +55,12 @@ Creator Studio, Shorts, live streaming, admin dashboard (reports are saved but t
 | Express 4 on Node.js | REST API |
 | MongoDB with Mongoose 9 | Database |
 | JSON Web Tokens, bcrypt, Firebase Authentication | Sessions, password hashing, Google sign-in |
-| Multer, local disk | File uploads and storage |
+| Multer | File uploads |
+| FFmpeg, hls.js | Video conversion to HLS and adaptive playback |
+| Local disk or Cloudinary | Video storage (Cloudinary also converts) |
 | Socket.IO, PeerJS (WebRTC) | Online presence, video calls |
 | Nodemailer, PDFKit, Razorpay | E-mail, invoices, payments |
 | `node:test`, Supertest, Playwright | Tests |
-
-Video processing (FFmpeg) is not part of the project yet.
 
 ## Architecture
 
@@ -64,7 +71,9 @@ flowchart LR
   B <-- Socket.IO --> A
   B <-. WebRTC call .-> C[Other browser]
   A --> M[(MongoDB)]
-  A --> F[(uploads folder)]
+  A --> F[(video files on disk)]
+  A -. when configured .-> K[Cloudinary]
+  B -. direct upload and playback .-> K
   A --> E[Gmail SMTP]
   A --> R[Razorpay]
   A --> G[Google public keys]
@@ -78,7 +87,8 @@ server/
   config/              environment checks, database connection
   routes/              URL definitions and input rules
   controllers/         what each request does
-  services/            sessions, tokens, Google check, mail, invoice
+  services/            sessions, tokens, Google check, mail, invoice,
+                       video processing, storage, access rules
   middleware/          authentication, validation, rate limits, errors, logs
   models/              database schemas
   realtime/            Socket.IO
@@ -94,8 +104,8 @@ docs/                  audit, roadmap, progress, API, database
 
 ## Installation (macOS and Windows)
 
-You need **Node.js 22 or newer** (nodejs.org) and **MongoDB** (a local server, a free MongoDB Atlas cluster,
-or the built-in helper below).
+You need **Node.js 22 or newer** (nodejs.org), **MongoDB** (a local server, a free MongoDB Atlas cluster,
+or the built-in helper below) and **FFmpeg** (macOS: `brew install ffmpeg`; Windows: `winget install ffmpeg`).
 
 ```bash
 cd server
@@ -124,6 +134,9 @@ Copy `server/.env.example` to `server/.env` and `yourtube/.env.example` to `your
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Payment keys (test mode) |
 | `ALLOW_TEST_PAYMENTS` | Allow simulated payments in development |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | Where uploads go and how large they may be |
+| `MEDIA_DIR` | Where videos and their converted files go on disk |
+| `FFMPEG_PATH`, `FFPROBE_PATH` | Only needed if FFmpeg is not on the PATH |
+| `CLOUDINARY_URL` | Store and convert new videos on Cloudinary instead of on disk |
 
 ### Website variables
 
@@ -137,6 +150,9 @@ Copy `server/.env.example` to `server/.env` and `yourtube/.env.example` to `your
   server terminal. In production e-mail registration needs it.
 - **Google sign-in:** in the Firebase console enable the Google provider and add your website's domain
   under Authentication → Settings → Authorized domains. No service account key is needed.
+- **Video storage:** without `CLOUDINARY_URL`, videos are converted by FFmpeg and kept on the server's disk.
+  With it, the browser uploads straight to a (free) Cloudinary account, which converts and delivers them.
+  Check an account with `cd server && npm run check:cloudinary`.
 - **Payments:** Razorpay test keys. Without them the pay button is disabled.
 
 ## Running
@@ -162,14 +178,16 @@ Other commands (in `server/`): `npm run make:admin -- you@example.com`,
 1. **Register** (Sign in → Create account), then open the link in the e-mail. Or use **Sign in with Google**.
 2. **Browse** on the home page: pick a chip such as Trending or Music, open **Explore**, or use the search
    box. The three dots on a video save it, add it to a playlist, share it or report it.
-3. **Create a channel** with the camera button at the top, then drop a video on your channel page.
+3. **Create a channel** with the camera button at the top. Open **Your videos** in the side menu (or your
+   channel page) and drop in a video. It is listed for others once processing has finished; on the video's
+   page you can change its details, visibility and thumbnail.
 4. **Watch:** tap the middle to play or pause; double tap a side to skip 10 s; triple tap the middle for the
    next video, the left for comments, the right to leave.
 5. **React:** like, dislike, save to Watch later, download (one a day on the Free plan), comment.
 6. **Library:** History, Playlists, Watch later, Liked videos and Downloads are in the side menu.
 7. **Settings:** profile, picture, password and signed-in devices.
 
-Subscriptions, Shorts, Creator Studio and an admin dashboard do not exist yet. The only admin abilities
+Subscriptions, Shorts and an admin dashboard do not exist yet. The only admin abilities
 today are API calls: changing roles, marking a channel verified, adding a video by URL and deleting comments.
 
 ### How the feeds are ordered
@@ -189,6 +207,8 @@ today are API calls: changing roles, marking a channel verified, adding a video 
 - Google sign-ins are checked on the server against Google's public keys.
 - The server takes the user's identity from the token. It checks ownership before changing anything.
 - Roles are `user` and `admin`; suspended accounts are refused.
+- Private, draft and not-yet-published videos are visible only to their owner (and admins). 18+ videos need
+  a signed-in viewer. Unlisted videos open by link but are never listed.
 
 ## Documentation
 
@@ -208,13 +228,17 @@ cd yourtube && npm run test:e2e       # needs Google Chrome; ports 3100 and 5055
 ## Security
 
 Secrets live only in ignored `.env` files. Inputs are validated, sign-in attempts are limited, only listed
-websites may call the API, uploads are limited by type and size and renamed, and errors do not reveal
+websites may call the API, uploads are limited by size, checked to really be videos or images and renamed, and errors do not reveal
 internals. Security headers and a wider hardening pass are planned (Phase 14).
 
 ## Known limitations
 
-- Uploaded files are on the server's disk and are lost when a free host redeploys.
-- Videos are served as uploaded; uploaded video files are public to anyone with the address.
+- Without Cloudinary, videos are on the server's disk and are lost when a free host redeploys. Profile
+  pictures are always on the disk.
+- Video addresses are signed. Local ones expire after a few hours; Cloudinary ones do not expire, so someone
+  who already has one can keep using it after the video is made private.
+- Videos uploaded before this version play from their original file, which stays public by address.
+- Local conversion handles one video at a time.
 - Reloading a watch page counts another view.
 - Video calls use the public PeerJS server and no TURN server, so some networks cannot connect.
 - Presence shows every signed-in user who is online; there is no friends list.
