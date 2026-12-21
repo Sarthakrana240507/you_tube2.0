@@ -2,7 +2,8 @@ import { Html, Head, Main, NextScript } from "next/document";
 
 export default function Document() {
   return (
-    <Html lang="en">
+    // next-themes sets the theme class before React loads.
+    <Html lang="en" suppressHydrationWarning>
       <Head />
       <body className="antialiased">
         <Main />

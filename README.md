@@ -1,0 +1,215 @@
+# YourTube 2.0
+
+A full-stack video sharing platform: a Next.js website and an Express + MongoDB API.
+
+YourTube started as an internship project. It is being upgraded, phase by phase, into a B.Tech final year
+project. This README describes **what works today**. Planned work is in [docs/ROADMAP.md](docs/ROADMAP.md)
+and the current state in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Objectives
+
+- Let viewers watch, search and organise videos.
+- Let creators run a channel and upload videos.
+- Do it securely: the server, not the browser, decides who a user is and what they may do.
+
+## Features that work
+
+**Accounts** – register with e-mail and password, e-mail verification, Google sign-in, forgot and reset
+password, optional e-mailed sign-in code, stay signed in, see and sign out other devices, profile picture,
+username, social links, user and admin roles.
+
+**Videos** – upload MP4 or WebM (up to 100 MB) with progress, cancel and retry; watch with seek, volume,
+full screen and tap gestures; download; search; view counts.
+
+**Social** – like and dislike, comments with author and city, comment votes (removed at two dislikes),
+translation of comments, video owners can delete comments through the API.
+
+**Library** – watch history, watch later, liked videos, downloads.
+
+**Real time** – who is online, and a peer-to-peer video call with screen sharing and recording.
+
+**Premium** – Bronze, Silver and Gold plans with watch-time limits and a PDF invoice by e-mail.
+
+**Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
+
+**Not built yet:** video quality levels, thumbnails, visibility settings, subscriptions, notifications,
+playlists, Creator Studio, Shorts, live streaming, admin dashboard.
+
+## Technology
+
+| Technology | What it does here |
+|---|---|
+| Next.js 16 (Pages Router), React 19, TypeScript | The website |
+| Tailwind CSS 4, Radix UI, Lucide, next-themes | Styling, accessible menus and dialogs, icons, themes |
+| Express 4 on Node.js | REST API |
+| MongoDB with Mongoose 9 | Database |
+| JSON Web Tokens, bcrypt, Firebase Authentication | Sessions, password hashing, Google sign-in |
+| Multer, local disk | File uploads and storage |
+| Socket.IO, PeerJS (WebRTC) | Online presence, video calls |
+| Nodemailer, PDFKit, Razorpay | E-mail, invoices, payments |
+| `node:test`, Supertest, Playwright | Tests |
+
+Video processing (FFmpeg) is not part of the project yet.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser<br/>Next.js pages] -- "REST /api (access token)" --> A[Express API]
+  B -- "/api/auth (cookie)" --> N[Next.js server] --> A
+  B <-- Socket.IO --> A
+  B <-. WebRTC call .-> C[Other browser]
+  A --> M[(MongoDB)]
+  A --> F[(uploads folder)]
+  A --> E[Gmail SMTP]
+  A --> R[Razorpay]
+  A --> G[Google public keys]
+```
+
+## Folder structure
+
+```
+server/
+  index.js, app.js     start-up and Express app
+  config/              environment checks, database connection
+  routes/              URL definitions and input rules
+  controllers/         what each request does
+  services/            sessions, tokens, Google check, mail, invoice
+  middleware/          authentication, validation, rate limits, errors, logs
+  models/              database schemas
+  realtime/            Socket.IO
+  scripts/             local database, admin, migration, repair
+  tests/               API tests
+yourtube/
+  src/pages/           one file per screen
+  src/components/      reusable parts (ui/ holds buttons, dialogs, ...)
+  src/lib/             API client, sign-in state, helpers
+  e2e/                 browser tests
+docs/                  audit, roadmap, progress, API, database
+```
+
+## Installation (macOS and Windows)
+
+You need **Node.js 22 or newer** (nodejs.org) and **MongoDB** (a local server, a free MongoDB Atlas cluster,
+or the built-in helper below).
+
+```bash
+cd server
+npm install
+cd ../yourtube
+npm install
+```
+
+Copy `server/.env.example` to `server/.env` and `yourtube/.env.example` to `yourtube/.env.local`
+(Windows: use `copy` instead of `cp`), then fill them in. Never commit these files.
+
+### Server variables
+
+| Variable | Meaning |
+|---|---|
+| `DB_URL` | MongoDB address (required) |
+| `PORT` | API port, default 5050 |
+| `JWT_SECRET` | 32+ random characters; required in production |
+| `CORS_ORIGINS` | Website addresses allowed to call the API; required in production |
+| `APP_URL` | Website address used in e-mail links |
+| `TRUST_PROXY` | Number of proxies in front of the server |
+| `EMAIL_USER`, `EMAIL_PASS` | Gmail address and **app password** |
+| `FIREBASE_PROJECT_ID` | Project whose Google sign-ins are accepted |
+| `REQUIRE_LOGIN_OTP` | `true` asks for an e-mailed code at sign-in |
+| `AUTH_RATE_LIMIT` | Sign-in attempts per 15 minutes |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Payment keys (test mode) |
+| `ALLOW_TEST_PAYMENTS` | Allow simulated payments in development |
+| `UPLOAD_DIR`, `MAX_UPLOAD_MB` | Where uploads go and how large they may be |
+
+### Website variables
+
+`NEXT_PUBLIC_BACKEND_URL` (API address), `NEXT_PUBLIC_RAZORPAY_KEY` (public key id), and optionally
+`NEXT_PUBLIC_SOCKET_URL` and `NEXT_PUBLIC_FIREBASE_*`. See the example file.
+
+### External services
+
+- **E-mail:** turn on 2-step verification for the Gmail account, create an app password, and use it as
+  `EMAIL_PASS`. Without working e-mail, development prints messages (including verification links) in the
+  server terminal. In production e-mail registration needs it.
+- **Google sign-in:** in the Firebase console enable the Google provider and add your website's domain
+  under Authentication → Settings → Authorized domains. No service account key is needed.
+- **Payments:** Razorpay test keys. Without them the pay button is disabled.
+
+## Running
+
+```bash
+# 1. MongoDB (skip if you already run one). Keeps data in server/.data
+cd server && npm run db:local
+
+# 2. API, in another terminal
+cd server && npm run dev
+
+# 3. Website, in another terminal
+cd yourtube && npm run dev
+```
+
+Open http://localhost:3000. API health: http://localhost:5050/api/health
+
+Other commands (in `server/`): `npm run make:admin -- you@example.com`,
+`npm run migrate:users` (add `-- --apply` to change data), `npm run repair:counts`.
+
+## User guide
+
+1. **Register** (Sign in → Create account), then open the link in the e-mail. Or use **Sign in with Google**.
+2. **Browse** on the home page, or use the search box.
+3. **Create a channel** with the camera button at the top, then drop a video on your channel page.
+4. **Watch:** tap the middle to play or pause; double tap a side to skip 10 s; triple tap the middle for the
+   next video, the left for comments, the right to leave.
+5. **React:** like, dislike, save to Watch later, download (one a day on the Free plan), comment.
+6. **Library:** History, Watch later, Liked videos and Downloads are in the side menu.
+7. **Settings:** profile, picture, password and signed-in devices.
+
+Playlists, subscriptions, Shorts, Creator Studio and an admin dashboard do not exist yet. The only admin
+abilities today are API calls: changing roles, adding a video by URL and deleting comments.
+
+## Authentication and authorization
+
+- Passwords are stored as bcrypt hashes.
+- Sign-in returns an **access token** (15 minutes, kept in memory) and sets a **refresh token** in an
+  `httpOnly` cookie (30 days). The refresh token changes each time it is used; if an old one reappears the
+  session is ended.
+- Google sign-ins are checked on the server against Google's public keys.
+- The server takes the user's identity from the token. It checks ownership before changing anything.
+- Roles are `user` and `admin`; suspended accounts are refused.
+
+## Documentation
+
+- [API endpoints](docs/API.md)
+- [Database design](docs/DATABASE.md)
+- [Deployment](DEPLOYMENT_GUIDE.md)
+- [Original audit](docs/PROJECT_AUDIT.md)
+
+## Testing
+
+```bash
+cd server && npm test                 # API tests on a temporary database
+cd yourtube && npm run typecheck && npm run lint && npm run build
+cd yourtube && npm run test:e2e       # needs Google Chrome; ports 3100 and 5055 free
+```
+
+## Security
+
+Secrets live only in ignored `.env` files. Inputs are validated, sign-in attempts are limited, only listed
+websites may call the API, uploads are limited by type and size and renamed, and errors do not reveal
+internals. Security headers and a wider hardening pass are planned (Phase 14).
+
+## Known limitations
+
+- Uploaded files are on the server's disk and are lost when a free host redeploys.
+- Videos are served as uploaded; uploaded video files are public to anyone with the address.
+- Reloading a watch page counts another view.
+- Video calls use the public PeerJS server and no TURN server, so some networks cannot connect.
+- Presence shows every signed-in user who is online; there is no friends list.
+
+## Future enhancements
+
+See the [roadmap](docs/ROADMAP.md).
+
+## Contributors and acknowledgements
+
+Developed by Sarthak Rana. Built with the open-source libraries listed in each `package.json`.

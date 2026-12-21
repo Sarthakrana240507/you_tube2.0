@@ -1,0 +1,34 @@
+# Database design
+
+MongoDB, defined in `server/models/`. All collections have `createdAt` and `updatedAt`.
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : "signs in"
+  users ||--o{ authtokens : "has"
+  users ||--o{ videos : uploads
+  users ||--o{ comments : writes
+  videos ||--o{ comments : has
+  users ||--o{ likes : gives
+  videos ||--o{ likes : receives
+  users ||--o{ dislikes : gives
+  videos ||--o{ dislikes : receives
+  users ||--o{ watchlaters : saves
+  videos ||--o{ watchlaters : "saved in"
+  users ||--o{ histories : watched
+  videos ||--o{ histories : "appears in"
+  users }o--o{ videos : downloaded
+```
+
+| Collection | Important fields | Indexes |
+|---|---|---|
+| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, socialLinks, subscriberCount, downloads, plan | unique `email`; unique `username` |
+| `sessions` | user, tokenHash, previousHash, userAgent, expiresAt | `user`; expiry (auto delete) |
+| `authtokens` | user, type (verify, reset, otp), hash, attempts, expiresAt | `user+type`, `hash`; expiry |
+| `videos` | videotitle, description, filepath or videoUrl, uploader, videochanel, views, Like, Dislike | `createdAt`; `uploader+createdAt` |
+| `comments` | videoId, userId, text, city, likes, dislikes, likedBy, dislikedBy | `videoId+createdAt` |
+| `likes`, `dislikes`, `watchlaters` | viewer, videoid | unique `viewer+videoid` |
+| `histories` | viewer, videoid, watchedAt | `viewer+watchedAt`, `viewer+videoid` |
+
+A channel is part of its user record. `Like`, `Dislike` and `subscriberCount` are stored totals;
+`videochanel` is a copy of the channel name, updated when the channel is renamed.

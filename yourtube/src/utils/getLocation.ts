@@ -1,17 +1,18 @@
 import axios from "axios";
 
-export async function getUserLocation() {
-  // ❗Block SSR execution
-  if (typeof window === "undefined") {
-    console.log("Location detection skipped on server (SSR)");
-    return null;
-  }
+const KEY = "region";
 
+/** Approximate region (state) from the visitor's IP address, or null. */
+export async function getUserLocation(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const cached = sessionStorage.getItem(KEY);
+  if (cached !== null) return cached || null;
   try {
-    // Switch to a more reliable service for production CORS
-    const res = await axios.get("https://api.ipify.org?format=json", { timeout: 3000 });
-    return res.data.ip ? "detected" : null;
-  } catch (err: any) {
+    const res = await axios.get("https://ipapi.co/json/", { timeout: 3000 });
+    const region: string = res.data?.region || "";
+    sessionStorage.setItem(KEY, region);
+    return region || null;
+  } catch {
     return null;
   }
 }

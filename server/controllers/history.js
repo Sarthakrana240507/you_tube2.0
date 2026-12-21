@@ -1,70 +1,29 @@
-import mongoose from "mongoose";
-import video from "../models/Video.js";
-import history from "../models/history.js";
+import History from "../models/history.js";
+import Video from "../models/Video.js";
+import { ApiError, ok } from "../utils/http.js";
 
-export const handlehistory = async (req, res) => {
-  const { userId } = req.body;
-  const { videoId } = req.params;
-
-  try {
-    // 1. Validate videoId is a real MongoDB ObjectId
-    if (!mongoose.Types.ObjectId.isValid(videoId)) {
-      return res.status(400).json({ message: "Invalid video ID" });
-    }
-
-    // 2. Validate viewer/userId is provided
-    if (!userId) {
-      return res.status(400).json({ message: "Viewer ID (userId) is required" });
-    }
-
-    // 3. Save to history
-    await history.create({ viewer: userId, videoid: videoId });
-
-    // 4. Increment views safely
-    await video.findByIdAndUpdate(videoId, { $inc: { views: 1 } });
-
-    return res.status(200).json({ history: true });
-  } catch (error) {
-    console.error("error:", error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const recordHistory = async (req, res) => {
+  const { videoId } = req.valid.params;
+  const key = { viewer: req.user._id, videoid: videoId };
+  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+  // Rewatching moves the entry to the top instead of adding a duplicate.
+  await History.findOneAndUpdate(key, { $set: { watchedAt: new Date() } }, { upsert: true });
+  return ok(res, { recorded: true });
 };
 
-export const handleview = async (req, res) => {
-  const { videoId } = req.params;
-
-  try {
-    if (!mongoose.Types.ObjectId.isValid(videoId)) {
-      return res.status(400).json({ message: "Invalid video ID" });
-    }
-
-    await video.findByIdAndUpdate(videoId, { $inc: { views: 1 } });
-    return res.status(200).json({ view: true });
-  } catch (error) {
-    console.error("error:", error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const listHistory = async (req, res) => {
+  const rows = await History.find({ viewer: req.user._id })
+    .sort({ watchedAt: -1 })
+    .populate("videoid")
+    .lean();
+  return ok(res, rows.filter((row) => row.videoid));
 };
 
-export const getallhistoryVideo = async (req, res) => {
-  const { userId } = req.params;
-
-  try {
-    if (!userId) {
-      return res.status(400).json({ message: "User ID is required" });
-    }
-
-    const historyvideo = await history
-      .find({ viewer: userId })
-      .populate({
-        path: "videoid",
-        model: "videofiles",
-      })
-      .exec();
-
-    return res.status(200).json(historyvideo);
-  } catch (error) {
-    console.error("error:", error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const removeHistoryEntry = async (req, res) => {
+  const removed = await History.findOneAndDelete({
+    _id: req.valid.params.entryId,
+    viewer: req.user._id,
+  });
+  if (!removed) throw new ApiError(404, "History entry not found");
+  return ok(res, { removed: true });
 };

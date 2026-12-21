@@ -1,39 +1,28 @@
-import watchlater from "../models/watchlater.js";
+import WatchLater from "../models/watchlater.js";
+import Video from "../models/Video.js";
+import { ApiError, ok } from "../utils/http.js";
 
-export const handlewatchlater = async (req, res) => {
-  const { userId } = req.body;
-  const { videoId } = req.params;
-  try {
-    const exisitingwatchlater = await watchlater.findOne({
-      viewer: userId,
-      videoid: videoId,
-    });
-    if (exisitingwatchlater) {
-      await watchlater.findByIdAndDelete(exisitingwatchlater._id);
-      return res.status(200).json({ watchlater: false });
-    } else {
-      await watchlater.create({ viewer: userId, videoid: videoId });
-      return res.status(200).json({ watchlater: true });
-    }
-  } catch (error) {
-    console.error(" error:", error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const toggleWatchLater = async (req, res) => {
+  const { videoId } = req.valid.params;
+  const key = { viewer: req.user._id, videoid: videoId };
+  if (await WatchLater.findOneAndDelete(key)) return ok(res, { saved: false });
+  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+  await WatchLater.updateOne(key, { $setOnInsert: key }, { upsert: true });
+  return ok(res, { saved: true });
 };
 
-export const getallwatchlater = async (req, res) => {
-  const { userId } = req.params;
-  try {
-    const watchlatervideo = await watchlater
-      .find({ viewer: userId })
-      .populate({
-        path: "videoid",
-        model: "videofiles",
-      })
-      .exec();
-    return res.status(200).json(watchlatervideo);
-  } catch (error) {
-    console.error(" error:", error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const getWatchLaterState = async (req, res) => {
+  const saved = await WatchLater.exists({
+    viewer: req.user._id,
+    videoid: req.valid.params.videoId,
+  });
+  return ok(res, { saved: Boolean(saved) });
+};
+
+export const listWatchLater = async (req, res) => {
+  const rows = await WatchLater.find({ viewer: req.user._id })
+    .sort({ createdAt: -1 })
+    .populate("videoid")
+    .lean();
+  return ok(res, rows.filter((row) => row.videoid));
 };

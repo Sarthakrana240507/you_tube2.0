@@ -1,8 +1,14 @@
-import { Bell, Menu, Mic, Search, User, VideoIcon } from "lucide-react";
-import React, { useState } from "react";
-import { Button } from "./ui/button";
+import { ArrowLeft, Menu, Search, User as UserIcon, Video } from "lucide-react";
 import Link from "next/link";
-import { Input } from "./ui/input";
+import { useRouter } from "next/router";
+import { useState, type FormEvent } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { assetUrl } from "@/lib/config";
+import { cn } from "@/lib/utils";
+import Channeldialogue from "./channeldialogue";
+import ThemeMenu from "./ThemeMenu";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Button } from "./ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,158 +16,121 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import Channeldialogue from "./channeldialogue";
-import { useRouter } from "next/router";
+import { Input } from "./ui/input";
 
-// 🔥 FIXED HOOK IMPORT
-import { useAuth } from "@/lib/AuthContext";
-
-const Header = () => {
-  const { user, logout } = useAuth();  // ✔ now correct
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isdialogeopen, setisdialogeopen] = useState(false);
+function SearchForm({ initial, className, autoFocus, onDone }: { initial: string; className?: string; autoFocus?: boolean; onDone?: () => void }) {
   const router = useRouter();
+  const [query, setQuery] = useState(initial);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
+    if (!query.trim()) return;
+    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    onDone?.();
   };
 
   return (
-    <header className="flex items-center justify-between px-4 py-2 bg-background text-foreground dark:text-white">
+    <form role="search" onSubmit={submit} className={cn("flex min-w-0 flex-1", className)}>
+      <Input
+        type="search"
+        aria-label="Search"
+        placeholder="Search"
+        value={query}
+        autoFocus={autoFocus}
+        maxLength={100}
+        onChange={(e) => setQuery(e.target.value)}
+        className="rounded-l-full"
+      />
+      <Button type="submit" variant="secondary" aria-label="Submit search" className="rounded-l-none rounded-r-full border border-l-0 px-5">
+        <Search className="h-5 w-5" />
+      </Button>
+    </form>
+  );
+}
 
-      {/* LEFT SECTION */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" className="p-2">
-          <Menu className="w-6 h-6" />
-        </Button>
+export default function Header({ onMenu }: { onMenu: () => void }) {
+  const { user, ready, logout } = useAuth();
+  const router = useRouter();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [mobileSearch, setMobileSearch] = useState(false);
+  const q = typeof router.query.q === "string" ? router.query.q : "";
 
-        <Link href="/" className="flex items-center gap-1">
-          <div className="bg-red-600 p-1">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
-              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.016 3.016 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-            </svg>
+  const openStudio = () => (user?.channelname ? router.push(`/channel/${user._id}`) : setDialogOpen(true));
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between gap-2 border-b bg-background px-2 sm:px-4">
+      {mobileSearch ? (
+        <>
+          <Button variant="ghost" size="icon" aria-label="Close search" onClick={() => setMobileSearch(false)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <SearchForm key={q} initial={q} autoFocus onDone={() => setMobileSearch(false)} />
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-1 sm:gap-3">
+            <Button variant="ghost" size="icon" aria-label="Toggle menu" onClick={onMenu}>
+              <Menu className="h-6 w-6" />
+            </Button>
+            <Link href="/" className="flex items-center gap-1">
+              <span className="rounded bg-red-600 p-1">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="white" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+              <span className="text-lg font-semibold tracking-tight">YourTube</span>
+              <span className="ml-0.5 hidden text-xs text-muted-foreground sm:inline">IN</span>
+            </Link>
           </div>
-          <span className="text-xl font-medium">YourTube</span>
-          <span className="text-xs text-gray-400 ml-1">IN</span>
-        </Link>
-      </div>
 
-      {/* SEARCH BAR - Hidden on mobile, shown on md+ */}
-      <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2 flex-1 max-w-2xl mx-4">
-        <div className="flex flex-1">
-          <Input
-            type="search"
-            placeholder="Search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="rounded-l-full focus-visible:ring-0 bg-background text-foreground dark:text-white"
-          />
-          <Button type="submit" className="px-6 bg-background text-foreground dark:text-white border border-l-0 rounded-r-full">
-            <Search className="w-5 h-5" />
-          </Button>
-        </div>
-        <Button variant="ghost" size="icon" className="p-2 rounded-full bg-secondary/50">
-          <Mic className="w-5 h-5" />
-        </Button>
-      </form>
+          <SearchForm key={q} initial={q} className="mx-4 hidden max-w-2xl md:flex" />
 
-      {/* MOBILE SEARCH ICON */}
-      <div className="flex md:hidden items-center gap-2">
-        <Button variant="ghost" size="icon" className="p-2">
-          <Search className="w-5 h-5" />
-        </Button>
-        <Button variant="ghost" size="icon" className="p-2">
-          <Mic className="w-5 h-5" />
-        </Button>
-      </div>
-
-      {/* RIGHT SECTION */}
-      <div className="flex items-center gap-2">
-        {user ? (
-          <>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="p-2"
-              onClick={() => {
-                if (user?.channelname) {
-                  router.push(`/channel/${user._id}`);
-                } else {
-                  setisdialogeopen(true);
-                }
-              }}
-            >
-              <VideoIcon className="w-6 h-6" />
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" aria-label="Search" className="md:hidden" onClick={() => setMobileSearch(true)}>
+              <Search className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon" className="p-2">
-              <Bell className="w-6 h-6" />
-            </Button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={user.image} />
-                    <AvatarFallback>{user.name?.[0] || "U"}</AvatarFallback>
-                  </Avatar>
+            <ThemeMenu />
+            {!ready ? null : user ? (
+              <>
+                <Button variant="ghost" size="icon" aria-label="Upload video" onClick={openStudio}>
+                  <Video className="h-5 w-5" />
                 </Button>
-              </DropdownMenuTrigger>
-
-              <DropdownMenuContent className="w-64 bg-background text-foreground dark:text-white" align="end" forceMount>
-                <div className="flex items-center gap-3 p-3 border-b border-border">
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={user.image} />
-                    <AvatarFallback>{user.name?.[0] || "U"}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-semibold truncate">{user.name}</span>
-                    <span className="text-xs text-gray-500 truncate">{user.email}</span>
-                  </div>
-                </div>
-
-                {user?.channelname ? (
-                  <DropdownMenuItem asChild>
-                    <Link href={`/channel/${user._id}`}>Your channel</Link>
-                  </DropdownMenuItem>
-                ) : (
-                  <div className="px-2 py-1.5">
-                    <Button variant="ghost" size="sm" className="w-full p-2 justify-start" onClick={() => setisdialogeopen(true)}>
-                      Create Channel
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" aria-label="Account menu" className="h-8 w-8 rounded-full p-0">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={assetUrl(user.image)} alt="" />
+                        <AvatarFallback>{user.name?.[0] || "U"}</AvatarFallback>
+                      </Avatar>
                     </Button>
-                  </div>
-                )}
-
-                <DropdownMenuItem asChild><Link href="/history">History</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/downloads">Downloads</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/liked">Liked videos</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/watch-later">Watch later</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/premium" className="font-bold text-primary">Get Premium</Link></DropdownMenuItem>
-
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-red-500">Sign out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        ) : (
-          <Button
-            className="flex items-center gap-2 p-2 bg-background text-foreground dark:text-white"
-            onClick={() => {
-              if (typeof window !== "undefined") router.push("/login");  // ✔ SSR safe navigation
-            }}
-          >
-            <User className="w-4 h-4" />
-            Sign in
-          </Button>
-        )}
-      </div>
-
-      <Channeldialogue isopen={isdialogeopen} onclose={() => setisdialogeopen(false)} mode="create" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-64" align="end">
+                    <div className="border-b p-3">
+                      <p className="truncate text-sm font-semibold">{user.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                    </div>
+                    <DropdownMenuItem onClick={openStudio}>
+                      {user.channelname ? "Your channel" : "Create channel"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="/settings">Settings</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="/premium">Get Premium</Link></DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={logout} className="text-red-500">Sign out</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : (
+              <Button variant="outline" asChild>
+                <Link href="/login">
+                  <UserIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign in</span>
+                </Link>
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+      <Channeldialogue isopen={dialogOpen} onclose={() => setDialogOpen(false)} mode="create" />
     </header>
   );
-};
-
-export default Header;
+}

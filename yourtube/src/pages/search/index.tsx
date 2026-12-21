@@ -1,26 +1,16 @@
-import SearchResult from "@/components/SearchResult";
 import { useRouter } from "next/router";
-import React, { Suspense } from "react";
+import SearchResult from "@/components/SearchResult";
+import { Spinner } from "@/components/states";
 
-const index = () => {
+export default function SearchPage() {
   const router = useRouter();
-  const { q } = router.query;
+  if (!router.isReady) return <Spinner />;
+  const query = typeof router.query.q === "string" ? router.query.q.trim().slice(0, 100) : "";
+
   return (
-    <div className="flex-1 p-4">
-      <div className="max-w-6xl">
-        {q && (
-          <div className="mb-6">
-            <h1 className="text-xl font-medium mb-4">
-              Search results for "{q}"
-            </h1>
-          </div>
-        )}
-        <Suspense fallback={<div>Loading search results...</div>}>
-          <SearchResult query={q || ""} />
-        </Suspense>
-      </div>
+    <div className="max-w-6xl p-4 md:p-6">
+      {query && <h1 className="mb-2 text-xl font-medium">Search results for &quot;{query}&quot;</h1>}
+      <SearchResult query={query} />
     </div>
   );
-};
-
-export default index;
+}

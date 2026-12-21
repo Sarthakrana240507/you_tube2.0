@@ -1,14 +1,10 @@
-import CategoryTabs from "@/components/category-tabs";
 import Videogrid from "@/components/Videogrid";
-import { Suspense } from "react";
 
 export default function Home() {
   return (
-    <main className="flex-1 p-4">
-      <CategoryTabs />
-      <Suspense fallback={<div>Loading videos...</div>}>
-        <Videogrid />
-      </Suspense>
-    </main>
+    <div className="p-4 md:p-6">
+      <h1 className="sr-only">Home</h1>
+      <Videogrid emptyText="Create a channel and upload the first video." />
+    </div>
   );
 }

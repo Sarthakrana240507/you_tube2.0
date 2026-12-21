@@ -1,33 +1,29 @@
-import React, { useState } from "react";
-import { Button } from "./ui/button";
-const tabs = [
-  { id: "home", label: "Home" },
+import { cn } from "@/lib/utils";
+
+export const channelTabs = [
   { id: "videos", label: "Videos" },
-  { id: "shorts", label: "Shorts" },
-  { id: "playlists", label: "Playlists" },
-  { id: "community", label: "Community" },
   { id: "about", label: "About" },
-];
-const Channeltabs = () => {
-  const [activeTab, setActiveTab] = useState("videos");
+] as const;
+
+export type ChannelTab = (typeof channelTabs)[number]["id"];
+
+export default function Channeltabs({ active, onChange }: { active: ChannelTab; onChange: (tab: ChannelTab) => void }) {
   return (
-    <div className="border-b px-4">
-      <div className="flex gap-8 overflow-x-auto">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.id}
-            variant="ghost"
-            className={`px-0 py-4 border-b-2 rounded-none ${
-              activeTab === tab.id ? "border-black text-black" : "border-transparent text-gray-600 hover:text-black"
-            }`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </div>
+    <div role="tablist" className="flex gap-8 overflow-x-auto border-b px-4">
+      {channelTabs.map((tab) => (
+        <button
+          key={tab.id}
+          role="tab"
+          aria-selected={active === tab.id}
+          onClick={() => onChange(tab.id)}
+          className={cn(
+            "border-b-2 py-3 text-sm font-medium",
+            active === tab.id ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
-};
-
-export default Channeltabs;
+}

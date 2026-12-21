@@ -1,44 +1,24 @@
-import User from "../models/Auth.js";
+import users from "../models/Auth.js";
+import Video from "../models/Video.js";
+import { ApiError, ok } from "../utils/http.js";
 
-export const downloadVideo = async (req, res) => {
-  try {
-    const { userId, videoId } = req.body;
+export const recordDownload = async (req, res) => {
+  const { videoId } = req.valid.params;
+  const user = req.user;
+  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
 
-    const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    const now = new Date();
-
-    // 1 per day rule for non-premium users
-    if (user.lastDownload && user.plan === "Free") {
-      const last = new Date(user.lastDownload);
-
-      // Check if it's been less than 24 hours
-      const diffInMs = now - last;
-      const diffInHours = diffInMs / (1000 * 60 * 60);
-
-      if (diffInHours < 24) {
-        return res.status(403).json({
-          message: "Daily download limit reached for Free plan. Upgrade to Premium for unlimited downloads!",
-          nextAvailable: new Date(last.getTime() + 24 * 60 * 60 * 1000)
-        });
-      }
-    }
-
-    // Add video to downloads if not already present
-    if (!user.downloads.includes(videoId)) {
-      user.downloads.push(videoId);
-    }
-
-    user.lastDownload = now;
-    await user.save();
-
-    return res.status(200).json({
-      message: "Video saved to your downloads!",
-      downloads: user.downloads
-    });
-  } catch (error) {
-    console.error("Download Error:", error);
-    return res.status(500).json({ message: "Failed to process download" });
+  const now = new Date();
+  if (!user.isPremium && user.lastDownload?.toDateString() === now.toDateString()) {
+    throw new ApiError(403, "You can only download 1 video per day. Buy Premium for unlimited downloads.", "DOWNLOAD_LIMIT");
   }
+
+  user.downloads.addToSet(videoId);
+  user.lastDownload = now;
+  await user.save();
+  return ok(res, { downloads: user.downloads, lastDownload: user.lastDownload });
+};
+
+export const listDownloads = async (req, res) => {
+  const user = await users.findById(req.user._id).populate("downloads").lean();
+  return ok(res, user.downloads.filter(Boolean));
 };

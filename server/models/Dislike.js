@@ -1,20 +1,14 @@
 import mongoose from "mongoose";
-const dislikeschema = mongoose.Schema(
-    {
-        viewer: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "user",
-            required: true,
-        },
-        videoid: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "Video",
-            required: true,
-        },
-    },
-    {
-        timestamps: true,
-    }
+
+const schema = new mongoose.Schema(
+  {
+    viewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
+    videoid: { type: mongoose.Schema.Types.ObjectId, ref: "Video", required: true },
+  },
+  { timestamps: true }
 );
 
-export default mongoose.model("dislike", dislikeschema);
+// One entry per user and video.
+schema.index({ viewer: 1, videoid: 1 }, { unique: true });
+
+export default mongoose.model("dislike", schema);

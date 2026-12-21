@@ -1,52 +1,37 @@
-import React, { useState } from "react";
-import { Avatar, AvatarFallback } from "./ui/avatar";
-import { Button } from "./ui/button";
+import type { ReactNode } from "react";
+import { assetUrl } from "@/lib/config";
+import { SOCIAL_SITES, type Channel } from "@/types";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
-const ChannelHeader = ({ channel, user }: any) => {
-  const [isSubscribed, setIsSubscribed] = useState(false);
+export default function ChannelHeader({ channel, action }: { channel: Channel; action?: ReactNode }) {
+  const name = channel.channelname || channel.name || "Channel";
   return (
-    <div className="w-full">
-      {/* Banner */}
-      <div className="relative h-32 md:h-48 lg:h-64 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden"></div>
-
-      {/* Channel Info */}
-      <div className="px-4 py-6">
-        <div className="flex flex-col md:flex-row gap-6 items-start">
-          <Avatar className="w-20 h-20 md:w-32 md:h-32">
-            <AvatarFallback className="text-2xl">
-              {channel?.channelname[0]}
-            </AvatarFallback>
-          </Avatar>
-
-          <div className="flex-1 space-y-2">
-            <h1 className="text-2xl md:text-4xl font-bold">{channel?.channelname}</h1>
-            <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-              <span>@{channel?.channelname.toLowerCase().replace(/\s+/g, "")}</span>
-            </div>
-            {channel?.description && (
-              <p className="text-sm text-gray-700 max-w-2xl">
-                {channel?.description}
-              </p>
-            )}
-          </div>
-
-          {user && user?._id !== channel?._id && (
-            <div className="flex gap-2">
-              <Button
-                onClick={() => setIsSubscribed(!isSubscribed)}
-                variant={isSubscribed ? "outline" : "default"}
-                className={
-                  isSubscribed ? "bg-gray-100" : "bg-red-600 hover:bg-red-700"
-                }
-              >
-                {isSubscribed ? "Subscribed" : "Subscribe"}
-              </Button>
-            </div>
+    <div>
+      <div className="h-24 bg-gradient-to-r from-blue-500 to-purple-600 sm:h-40 lg:h-52" />
+      <div className="flex flex-col items-start gap-4 px-4 py-5 md:flex-row md:gap-6">
+        <Avatar className="h-20 w-20 md:h-28 md:w-28">
+          <AvatarImage src={assetUrl(channel.image)} alt="" />
+          <AvatarFallback className="text-2xl">{name[0]}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1 space-y-2">
+          <h1 className="break-words text-2xl font-bold md:text-3xl">{name}</h1>
+          <p className="text-sm text-muted-foreground">
+            {channel.username && `@${channel.username} • `}
+            {channel.subscriberCount ?? 0} {channel.subscriberCount === 1 ? "subscriber" : "subscribers"}
+          </p>
+          {channel.description && (
+            <p className="line-clamp-2 max-w-2xl text-sm text-muted-foreground">{channel.description}</p>
           )}
+          <div className="flex flex-wrap gap-3 text-sm">
+            {SOCIAL_SITES.filter((site) => channel.socialLinks?.[site]).map((site) => (
+              <a key={site} href={channel.socialLinks?.[site]} target="_blank" rel="noopener noreferrer nofollow" className="capitalize text-blue-500 hover:underline">
+                {site}
+              </a>
+            ))}
+          </div>
         </div>
+        {action}
       </div>
     </div>
   );
-};
-
-export default ChannelHeader;
+}

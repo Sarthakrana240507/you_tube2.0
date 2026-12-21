@@ -1,69 +1,46 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import path from "path";
+import http from "node:http";
+import { getConfig } from "./config/env.js";
+import { connectDB, disconnectDB } from "./config/db.js";
+import { createApp } from "./app.js";
+import { attachRealtime } from "./realtime/index.js";
+import { logger } from "./utils/logger.js";
 
-// DB connection
-import connectDB from "./config/db.js";
+async function main() {
+  const config = getConfig();
+  if (!config.email) logger.warn("EMAIL_USER/EMAIL_PASS not set: e-mails are printed here (development) or disabled (production)");
+  if (!config.hasStableJwtSecret) logger.warn("JWT_SECRET not set: using a temporary secret");
+  if (!config.razorpay) logger.warn("Razorpay keys not set: real payments are disabled");
 
-// Routes
-import userroutes from "./routes/auth.js";  // your existing auth file
-import videoroutes from "./routes/video.js";
-import likeroutes from "./routes/like.js";
-import watchlaterroutes from "./routes/watchlater.js";
-import historyroutes from "./routes/history.js";
-import commentroutes from "./routes/comment.js";
-import downloadRoutes from "./routes/download.js";
-import otproutes from "./routes/otpRoutes.js";
-import planRoutes from "./routes/plan.js";
+  await connectDB(config.dbUrl);
 
-// NEW FIX → Register the auth routes under /auth so frontend login works
-import authRoutes from "./routes/auth.js";
+  const server = http.createServer(createApp(config));
+  const io = attachRealtime(server, config);
 
-dotenv.config();
+  server.on("error", (error) => {
+    logger.error("Server could not start", { error: error.message });
+    process.exit(1);
+  });
+  server.listen(config.port, () => logger.info("Server running", { port: config.port }));
 
-// Connect Database
-connectDB();
+  let closing = false;
+  const shutdown = (signal) => {
+    if (closing) return;
+    closing = true;
+    logger.info("Shutting down", { signal });
+    setTimeout(() => process.exit(1), 10000).unref();
+    // Closing Socket.IO also closes the HTTP server.
+    io.close(async () => {
+      await disconnectDB();
+      process.exit(0);
+    });
+  };
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+}
 
-const app = express();
+process.on("unhandledRejection", (error) => logger.error("Unhandled rejection", { error: error?.stack || String(error) }));
 
-/* ===== Middleware ===== */
-app.use(cors({
-  origin: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true
-}));
-
-app.use(express.json({ limit: "30mb" }));
-app.use(express.urlencoded({ limit: "30mb", extended: true }));
-
-// Static uploads folder
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
-
-/* ===== Health Check ===== */
-app.get("/", (req, res) => {
-  res.json({ message: "YouTube backend is working" });
-});
-
-/* ===== API Routes ===== */
-app.use("/auth", userroutes);
-app.use("/video", videoroutes);
-app.use("/like", likeroutes);
-app.use("/watch", watchlaterroutes);
-app.use("/history", historyroutes);
-app.use("/comment", commentroutes);
-app.use("/otp", otproutes);
-app.use("/download", downloadRoutes);
-app.use("/plan", planRoutes);
-
-/* ===== 404 Handler ===== */
-app.use((req, res) => {
-  res.status(404).json({ error: "Route not found" });
-});
-
-/* ===== Start Server ===== */
-const PORT = process.env.PORT || 5050;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+main().catch((error) => {
+  logger.error(error.message);
+  process.exit(1);
 });

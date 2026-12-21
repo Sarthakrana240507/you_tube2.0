@@ -1,21 +1,14 @@
 import mongoose from "mongoose";
-const likeschema = mongoose.Schema(
+
+const schema = new mongoose.Schema(
   {
-    viewer: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "user",
-      required: true,
-    },
-    videoid: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "videofiles",
-      required: true,
-    },
-    likedon: { type: Date, default: Date.now },
+    viewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
+    videoid: { type: mongoose.Schema.Types.ObjectId, ref: "Video", required: true },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-export default mongoose.model("like", likeschema);
+// One entry per user and video.
+schema.index({ viewer: 1, videoid: 1 }, { unique: true });
+
+export default mongoose.model("like", schema);

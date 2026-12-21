@@ -1,115 +1,85 @@
 import { useRouter } from "next/router";
-import React, { ChangeEvent, FormEvent, useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "./ui/dialog";
-import { Label } from "./ui/label";
-import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
-import { Button } from "./ui/button";
-import axiosInstance from "@/lib/axiosinstance";
-
-// 🔥 FIXED IMPORT → Correct hook
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import api, { errorMessage } from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
+import type { User } from "@/types";
+import { Button } from "./ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
 
-const Channeldialogue = ({ isopen, onclose, channeldata, mode }: any) => {
-  const { user, login } = useAuth(); // ✔ FIXED HOOK
+interface Props {
+  isopen: boolean;
+  onclose: () => void;
+  mode: "create" | "edit";
+  onSaved?: () => void;
+}
 
+// Mounted only while the dialog is open, so it always starts from current data.
+function ChannelForm({ user, mode, onclose, onSaved }: { user: User } & Omit<Props, "isopen">) {
+  const { setUser } = useAuth();
   const router = useRouter();
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-  });
-  const [isSubmitting, setisSubmitting] = useState(false);
+  const [name, setName] = useState(user.channelname || user.name || "");
+  const [description, setDescription] = useState(user.description || "");
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (channeldata && mode === "edit") {
-      setFormData({
-        name: channeldata.name || "",
-        description: channeldata.description || "",
-      });
-    } else {
-      setFormData({
-        name: user?.name || "",
-        description: "",
-      });
-    }
-  }, [channeldata, user]);
-
-  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handlesubmit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user?._id) return;
-
-    setisSubmitting(true);
-
+    setSaving(true);
     try {
-      const payload = {
-        channelname: formData.name,
-        description: formData.description,
-      };
-
-      const response = await axiosInstance.patch(`/user/update/${user._id}`, payload);
-
-      login(response.data);  // update context
-      router.push(`/channel/${user._id}`);  // navigate to channel
-      setFormData({ name: "", description: "" });
-
-    } catch (err) {
-      console.error("Channel update failed:", err);
+      const { data } = await api.patch<User>("/users/me", { channelname: name, description });
+      setUser(data);
+      onSaved?.();
+      onclose();
+      if (mode === "create") await router.push(`/channel/${user._id}`);
+    } catch (error) {
+      toast.error(errorMessage(error));
+      setSaving(false);
     }
-
-    setisSubmitting(false);
-    onclose();
   };
 
   return (
-    <Dialog open={isopen} onOpenChange={onclose}>
+    <form onSubmit={submit} className="space-y-6">
+      <div className="space-y-2">
+        <Label htmlFor="channel-name">Channel name</Label>
+        <Input id="channel-name" value={name} maxLength={50} required onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="channel-description">Channel description</Label>
+        <Textarea
+          id="channel-description"
+          value={description}
+          rows={4}
+          maxLength={1000}
+          placeholder="Tell viewers about your channel..."
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onclose}>Cancel</Button>
+        <Button type="submit" disabled={saving || !name.trim()}>
+          {saving ? "Saving..." : mode === "create" ? "Create channel" : "Save changes"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export default function Channeldialogue({ isopen, ...props }: Props) {
+  const { user } = useAuth();
+  if (!user) return null;
+
+  return (
+    <Dialog open={isopen} onOpenChange={(open) => !open && props.onclose()}>
       <DialogContent className="sm:max-w-md md:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {mode === "create" ? "Create your channel" : "Edit your channel"}
-          </DialogTitle>
+          <DialogTitle>{props.mode === "create" ? "Create your channel" : "Edit your channel"}</DialogTitle>
+          <DialogDescription>Viewers see this name and description on your channel.</DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handlesubmit} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="name">Channel Name</Label>
-            <Input id="name" name="name" value={formData.name} onChange={handleChange} />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="description">Channel Description</Label>
-            <Textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows={4}
-              placeholder="Tell viewers about your channel..."
-            />
-          </div>
-
-          <DialogFooter className="flex justify-between sm:justify-between">
-            <Button type="button" variant="outline" onClick={onclose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : mode === "create" ? "Create Channel" : "Save Changes"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <ChannelForm user={user} {...props} />
       </DialogContent>
     </Dialog>
   );
-};
-
-export default Channeldialogue;
+}

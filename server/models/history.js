@@ -1,28 +1,15 @@
 import mongoose from "mongoose";
 
-const historyschema = mongoose.Schema(
+const historySchema = new mongoose.Schema(
   {
-    viewer: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "user",
-      required: true,
-    },
-    videoid: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "videofiles",
-      required: true,
-      validate: {
-        validator: function (value) {
-          return mongoose.Types.ObjectId.isValid(value);
-        },
-        message: "Invalid video ObjectId format",
-      },
-    },
-    likedon: { type: Date, default: Date.now },
+    viewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
+    videoid: { type: mongoose.Schema.Types.ObjectId, ref: "Video", required: true },
+    watchedAt: { type: Date, default: Date.now },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-export default mongoose.model("history", historyschema);
+historySchema.index({ viewer: 1, watchedAt: -1 });
+historySchema.index({ viewer: 1, videoid: 1 });
+
+export default mongoose.model("history", historySchema);

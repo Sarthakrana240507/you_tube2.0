@@ -1,70 +1,58 @@
-import ChannelHeader from "@/components/ChannelHeader";
-import Channeltabs from "@/components/Channeltabs";
-import ChannelVideos from "@/components/ChannelVideos";
-import VideoUploader from "@/components/VideoUploader";
-import { useUser } from "@/lib/AuthContext";
 import { useRouter } from "next/router";
-import React from "react";
+import { useState } from "react";
+import ChannelHeader from "@/components/ChannelHeader";
+import Channeltabs, { type ChannelTab } from "@/components/Channeltabs";
+import Channeldialogue from "@/components/channeldialogue";
+import { ErrorState, Spinner } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import Videogrid from "@/components/Videogrid";
+import VideoUploader from "@/components/VideoUploader";
+import { useAuth } from "@/lib/AuthContext";
+import { useApi } from "@/lib/useApi";
+import type { Channel } from "@/types";
 
-const index = () => {
-  const router = useRouter();
-  const { id } = router.query;
-  const { user } = useUser();
-  // const user: any = {
-  //   id: "1",
-  //   name: "John Doe",
-  //   email: "john@example.com",
-  //   image: "https://github.com/shadcn.png?height=32&width=32",
-  // };
-  try {
-    let channel = user;
+function ChannelView({ id }: { id: string }) {
+  const { user } = useAuth();
+  const { data: channel, error, loading, reload } = useApi<Channel>(`/users/${encodeURIComponent(id)}`);
+  const [tab, setTab] = useState<ChannelTab>("videos");
+  const [editing, setEditing] = useState(false);
+  const [uploads, setUploads] = useState(0);
 
-    const videos = [
-      {
-        _id: "1",
-        videotitle: "Amazing Nature Documentary",
-        filename: "nature-doc.mp4",
-        filetype: "video/mp4",
-        filepath: "/videos/nature-doc.mp4",
-        filesize: "500MB",
-        videochanel: "Nature Channel",
-        Like: 1250,
-        views: 45000,
-        uploader: "nature_lover",
-        createdAt: new Date().toISOString(),
-      },
-      {
-        _id: "2",
-        videotitle: "Cooking Tutorial: Perfect Pasta",
-        filename: "pasta-tutorial.mp4",
-        filetype: "video/mp4",
-        filepath: "/videos/pasta-tutorial.mp4",
-        filesize: "300MB",
-        videochanel: "Chef's Kitchen",
-        Like: 890,
-        views: 23000,
-        uploader: "chef_master",
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-      },
-    ];
-    return (
-      <div className="flex-1 min-h-screen bg-white">
-        <div className="max-w-full mx-auto">
-          <ChannelHeader channel={channel} user={user} />
-          <Channeltabs />
-          <div className="px-4 pb-8">
-            <VideoUploader channelId={id} channelName={channel?.channelname} />
-          </div>
-          <div className="px-4 pb-8">
-            <ChannelVideos videos={videos} />
-          </div>
+  if (loading) return <Spinner />;
+  if (error || !channel) return <ErrorState message={error ?? "Channel not found"} onRetry={reload} />;
+
+  const isOwner = user?._id === channel._id;
+
+  return (
+    <div>
+      <ChannelHeader
+        channel={channel}
+        action={isOwner && <Button variant="outline" onClick={() => setEditing(true)}>Edit channel</Button>}
+      />
+      <Channeltabs active={tab} onChange={setTab} />
+
+      {tab === "videos" ? (
+        <div className="space-y-6 p-4">
+          {isOwner && channel.channelname && (
+            <VideoUploader onUploaded={() => setUploads((n) => n + 1)} />
+          )}
+          <Videogrid key={uploads} url={`/videos?uploader=${channel._id}`} emptyText="No videos uploaded yet." />
         </div>
-      </div>
-    );
-  } catch (error) {
-    console.error("Error fetching channel data:", error);
+      ) : (
+        <div className="max-w-2xl space-y-3 p-4 text-sm">
+          <p className="whitespace-pre-wrap">{channel.description || "No description yet."}</p>
+          {channel.joinedon && (
+            <p className="text-muted-foreground">Joined {new Date(channel.joinedon).toLocaleDateString()}</p>
+          )}
+        </div>
+      )}
 
-  }
-};
+      {isOwner && <Channeldialogue isopen={editing} onclose={() => setEditing(false)} mode="edit" onSaved={reload} />}
+    </div>
+  );
+}
 
-export default index;
+export default function ChannelPage() {
+  const { query } = useRouter();
+  return typeof query.id === "string" ? <ChannelView key={query.id} id={query.id} /> : <Spinner />;
+}

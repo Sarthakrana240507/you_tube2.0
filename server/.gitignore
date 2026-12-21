@@ -15,3 +15,7 @@ build/
 
 # OS files
 .DS_Store
+
+# Local database and uploaded files
+.data/
+uploads/

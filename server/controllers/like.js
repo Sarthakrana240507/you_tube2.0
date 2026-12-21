@@ -1,66 +1,50 @@
-import video from "../models/Video.js";
-import like from "../models/like.js";
-import dislike from "../models/Dislike.js";
+import Video from "../models/Video.js";
+import Like from "../models/like.js";
+import Dislike from "../models/Dislike.js";
+import { ApiError, ok } from "../utils/http.js";
 
-export const handlelike = async (req, res) => {
-  const { userId } = req.body;
-  const { videoId } = req.params;
-  try {
-    const existinglike = await like.findOne({ viewer: userId, videoid: videoId });
-    const existingdislike = await dislike.findOne({ viewer: userId, videoid: videoId });
+/** Counts come from the reaction records, so they cannot drift or go negative. */
+export async function syncCounts(videoId) {
+  const [likes, dislikes] = await Promise.all([
+    Like.countDocuments({ videoid: videoId }),
+    Dislike.countDocuments({ videoid: videoId }),
+  ]);
+  await Video.updateOne({ _id: videoId }, { Like: likes, Dislike: dislikes });
+  return { likes, dislikes };
+}
 
-    if (existinglike) {
-      await like.findByIdAndDelete(existinglike._id);
-      await video.findByIdAndUpdate(videoId, { $inc: { Like: -1 } });
-      return res.status(200).json({ liked: false });
-    } else {
-      if (existingdislike) {
-        await dislike.findByIdAndDelete(existingdislike._id);
-        await video.findByIdAndUpdate(videoId, { $inc: { Dislike: -1 } });
-      }
-      await like.create({ viewer: userId, videoid: videoId });
-      await video.findByIdAndUpdate(videoId, { $inc: { Like: 1 } });
-      return res.status(200).json({ liked: true });
-    }
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Something went wrong" });
+const toggle = (Mine, Other) => async (req, res) => {
+  const { videoId } = req.valid.params;
+  const key = { viewer: req.user._id, videoid: videoId };
+  if (!(await Video.exists({ _id: videoId }))) throw new ApiError(404, "Video not found");
+
+  const removed = await Mine.findOneAndDelete(key);
+  if (!removed) {
+    await Other.deleteOne(key);
+    await Mine.updateOne(key, { $setOnInsert: key }, { upsert: true });
   }
+
+  const counts = await syncCounts(videoId);
+  return ok(res, {
+    ...counts,
+    liked: !removed && Mine === Like,
+    disliked: !removed && Mine === Dislike,
+  });
 };
 
-export const handledislike = async (req, res) => {
-  const { userId } = req.body;
-  const { videoId } = req.params;
-  try {
-    const existingdislike = await dislike.findOne({ viewer: userId, videoid: videoId });
-    const existinglike = await like.findOne({ viewer: userId, videoid: videoId });
+export const toggleLike = toggle(Like, Dislike);
+export const toggleDislike = toggle(Dislike, Like);
 
-    if (existingdislike) {
-      await dislike.findByIdAndDelete(existingdislike._id);
-      await video.findByIdAndUpdate(videoId, { $inc: { Dislike: -1 } });
-      return res.status(200).json({ disliked: false });
-    } else {
-      if (existinglike) {
-        await like.findByIdAndDelete(existinglike._id);
-        await video.findByIdAndUpdate(videoId, { $inc: { Like: -1 } });
-      }
-      await dislike.create({ viewer: userId, videoid: videoId });
-      await video.findByIdAndUpdate(videoId, { $inc: { Dislike: 1 } });
-      return res.status(200).json({ disliked: true });
-    }
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const getReactionState = async (req, res) => {
+  const key = { viewer: req.user._id, videoid: req.valid.params.videoId };
+  const [liked, disliked] = await Promise.all([Like.exists(key), Dislike.exists(key)]);
+  return ok(res, { liked: Boolean(liked), disliked: Boolean(disliked) });
 };
 
-export const getallLikedVideo = async (req, res) => {
-  const { userId } = req.params;
-  try {
-    const likevideo = await like.find({ viewer: userId }).populate("videoid");
-    return res.status(200).json(likevideo);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Something went wrong" });
-  }
+export const listLiked = async (req, res) => {
+  const rows = await Like.find({ viewer: req.user._id })
+    .sort({ createdAt: -1 })
+    .populate("videoid")
+    .lean();
+  return ok(res, rows.filter((row) => row.videoid));
 };

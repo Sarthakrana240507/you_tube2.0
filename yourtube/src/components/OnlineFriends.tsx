@@ -1,50 +1,67 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
-import { io } from "socket.io-client";
 import { useRouter } from "next/router";
+import { useEffect, useState } from "react";
+import { io } from "socket.io-client";
+import { useAuth } from "@/lib/AuthContext";
+import { getAccessToken, refreshSession } from "@/lib/axiosinstance";
+import { SOCKET_URL } from "@/lib/config";
+import { useApi } from "@/lib/useApi";
+import type { Channel } from "@/types";
+import { Button } from "./ui/button";
 
-const socket = io(process.env.NEXT_PUBLIC_VOIP_URL || "http://localhost:4000");
+function Friend({ id, onCall }: { id: string; onCall: () => void }) {
+  const { data } = useApi<Channel>(`/users/${encodeURIComponent(id)}`);
+  return (
+    <Button variant="secondary" className="justify-start" onClick={onCall}>
+      Call {data?.name || data?.channelname || "user"}
+    </Button>
+  );
+}
 
 export default function OnlineFriends() {
   const router = useRouter();
+  const { user } = useAuth();
   const [friends, setFriends] = useState<string[]>([]);
+  const userId = user?._id;
 
   useEffect(() => {
-    socket.on("update-friends", (list) => {
-      setFriends(list);
+    if (!userId) return;
+    // The server takes our identity from the token, never from a message.
+    const socket = io(SOCKET_URL, { auth: (send) => send({ token: getAccessToken() }) });
+    let renewed = false;
+    socket.on("connect", () => {
+      renewed = false;
+      socket.emit("join-network");
     });
-
-    socket.emit("join-network", { myId: "sarthak-device" });
-
+    socket.on("connect_error", (error) => {
+      if (error.message !== "TOKEN_EXPIRED" || renewed) return;
+      renewed = true;
+      refreshSession().then(() => socket.connect()).catch(() => {});
+    });
+    socket.on("update-friends", setFriends);
+    socket.on("disconnect", () => setFriends([]));
     return () => {
-      socket.off("update-friends");
+      socket.disconnect();
     };
-  }, []);
+  }, [userId]);
 
-  const startCall = (friendId: string) => {
-    router.push(`/watch?id=${router.query.id}&call=true&friend=${friendId}`);
-  };
+  if (!user) return null;
 
   return (
-    <div className="bg-gray-900 p-4 rounded-lg shadow-md">
-      <h3 className="text-lg font-semibold mb-3">Online Friends</h3>
-
-      {friends.length === 0 && (
-        <p className="text-gray-400 text-sm">No friends online</p>
+    <section className="rounded-lg border bg-card p-4">
+      <h2 className="mb-3 font-semibold">Online now</h2>
+      {friends.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No one else is online.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {friends.map((id) => (
+            <Friend
+              key={id}
+              id={id}
+              onCall={() => router.push({ pathname: "/watch/[id]", query: { id: router.query.id, call: "true", friend: id } })}
+            />
+          ))}
+        </div>
       )}
-
-      <div className="flex flex-col gap-2">
-        {friends.map((f) => (
-          <button
-            key={f}
-            onClick={() => startCall(f)}
-            className="bg-blue-600 hover:bg-blue-700 text-sm px-3 py-2 rounded-lg"
-          >
-            Call Friend ({f})
-          </button>
-        ))}
-      </div>
-    </div>
+    </section>
   );
 }

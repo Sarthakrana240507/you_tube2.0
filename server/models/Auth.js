@@ -1,33 +1,38 @@
 import mongoose from "mongoose";
-const userschema = mongoose.Schema({
-  email: { type: String, required: true },
-  name: { type: String },
-  channelname: { type: String },
-  description: { type: String },
-  image: { type: String },
-  phone: { type: String, default: "9999999999" },
-  joinedon: { type: Date, default: Date.now },
 
-  // Tracking for downloads
-  downloads: [
-    {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Video",
-    },
-  ],
-  lastDownload: {
-    type: Date,
-    default: null,
-  },
-  isPremium: {
-    type: Boolean,
-    default: false,
-  },
-  plan: {
-    type: String,
-    enum: ["Free", "Bronze", "Silver", "Gold"],
-    default: "Free",
-  },
-});
+const link = { type: String, default: "" };
 
-export default mongoose.model("user", userschema);
+const userSchema = new mongoose.Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    name: { type: String, trim: true },
+    username: { type: String, trim: true, lowercase: true },
+    image: String,
+    phone: String,
+
+    // Authentication. The hash is never loaded unless asked for.
+    passwordHash: { type: String, select: false },
+    firebaseUid: String,
+    emailVerified: { type: Boolean, default: false },
+    role: { type: String, enum: ["user", "admin"], default: "user" },
+    status: { type: String, enum: ["active", "suspended"], default: "active" },
+
+    // Channel
+    channelname: String,
+    description: String,
+    subscriberCount: { type: Number, default: 0, min: 0 },
+    socialLinks: { website: link, github: link, twitter: link, instagram: link, youtube: link },
+    joinedon: { type: Date, default: Date.now },
+
+    // Downloads and premium
+    downloads: [{ type: mongoose.Schema.Types.ObjectId, ref: "Video" }],
+    lastDownload: { type: Date, default: null },
+    isPremium: { type: Boolean, default: false },
+    plan: { type: String, enum: ["Free", "Bronze", "Silver", "Gold"], default: "Free" },
+  },
+  { timestamps: true }
+);
+
+userSchema.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: "string" } } });
+
+export default mongoose.model("user", userSchema);

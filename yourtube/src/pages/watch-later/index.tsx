@@ -1,15 +1,11 @@
 import WatchLaterContent from "@/components/WatchLaterContent";
-import { Suspense } from "react";
+import RequireAuth from "@/components/RequireAuth";
 
-export default function WatchLaterPage() {
+export default function Page() {
   return (
-    <main className="flex-1 p-6">
-      <div className="max-w-4xl">
-        <h1 className="text-2xl font-bold mb-6">Watch later</h1>
-        <Suspense fallback={<div>Loading watch later...</div>}>
-          <WatchLaterContent />
-        </Suspense>
-      </div>
-    </main>
+    <div className="max-w-4xl p-4 md:p-6">
+      <h1 className="mb-6 text-2xl font-bold">Watch later</h1>
+      <RequireAuth>{() => <WatchLaterContent />}</RequireAuth>
+    </div>
   );
 }
