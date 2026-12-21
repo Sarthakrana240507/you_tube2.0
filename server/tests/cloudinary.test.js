@@ -80,7 +80,7 @@ describe("cloud storage", () => {
     const profile = cloud.calls.find((call) => call.method === "POST" && call.path.endsWith("/streaming_profiles"));
     const steps = JSON.parse(JSON.parse(profile.body).representations);
     assert.equal(steps.length, 4);
-    assert.equal(steps[0].transformation, "c_limit,w_640,h_360,br_800k");
+    assert.equal(steps[0].transformation, "c_limit,w_640,h_640,br_800k");
 
     failed(await owner.post(`/api/uploads/${session.uploadId}/complete`), 409);
     cloud.videos.set(fields.public_id, { width: 854, height: 480, duration: 4.04, bytes: 5000, format: "mp4" });

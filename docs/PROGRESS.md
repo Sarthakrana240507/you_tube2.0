@@ -7,8 +7,8 @@
 | 0 – Audit and foundation | **Complete** (manual checks listed below) |
 | 1 – Authentication and users | **Complete** in code and automated tests (manual checks listed below) |
 | 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
-| 3 – Upload, processing, storage | **Complete** in code and tests, including the real Cloudinary account; live check below |
-| 4–15 | Not started |
+| 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
+| 4–15 | Not started. **Next: Phase 4 – player and watch page** |
 
 ## Phase 0 – what was done
 
@@ -98,7 +98,7 @@ Old accounts sign in with Google or set a password through "Forgot password".
 
 ## Deployment (21 December 2026)
 
-Phases 0–2 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
+Phases 0–3 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
 root `vercel.json`), API https://you-tube2-0-vavh.onrender.com (Render, free), database Atlas `Cluster0`.
 The owner reported that Google sign-in, e-mail registration and upload work, but on 21 December the live
 database held one account, no channel and no videos, so a live upload is still to be checked.
@@ -150,6 +150,14 @@ passed; type check, lint and production build passed.
 upload, 360p/480p/720p from a 720p source, signed playlists and segments play, unsigned address refused,
 thumbnail, download, custom thumbnail, delete), and the browser journey in `e2e/video-manage.spec.ts` passed with
 `CLOUDINARY_URL` set. The free plan's largest video size was not tested; the site limits uploads to 100 MB.
+
+**Live (21 December 2026):** the owner uploaded a video on the deployed site and it worked; its signed playlist and
+thumbnail answer from Cloudinary. The source is only 352×368, so it has a single low quality. An earlier live
+upload from before Phase 3 had already lost its file when Render restarted.
+
+Fixed after that upload: the cloud quality levels were sized for widescreen only, so portrait videos got lower
+ones. Checked on the real account with 1280×720, 720×1280 and 1920×1080 sources. Other shapes, such as 4:3,
+get levels named after their own short side (480p, 640p, ...).
 
 ## Not verified (needs you)
 

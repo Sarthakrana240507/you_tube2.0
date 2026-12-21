@@ -9,11 +9,13 @@ import { logger } from "../utils/logger.js";
 export const PROFILE = "yourtube_hls";
 const DELIVERY = "authenticated";
 const EAGER = `sp_${PROFILE}/m3u8`;
+// Each level fits a square as wide as its 16:9 frame, so portrait videos get the same levels as
+// widescreen ones (640x360 and 360x640 are both 360p). Nothing is ever enlarged.
 const LADDER = [
-  { width: 640, height: 360, bitRate: "800k" },
-  { width: 854, height: 480, bitRate: "1400k" },
-  { width: 1280, height: 720, bitRate: "2800k" },
-  { width: 1920, height: 1080, bitRate: "5000k" },
+  { side: 640, bitRate: "800k" },
+  { side: 854, bitRate: "1400k" },
+  { side: 1280, bitRate: "2800k" },
+  { side: 1920, bitRate: "5000k" },
 ];
 
 /** How often a conversion is checked, and when it is given up on. */
@@ -67,23 +69,20 @@ async function call(path, { params, file, admin, method = "POST", json } = {}) {
 }
 
 let profileReady;
-/** The streaming profile that decides which qualities are made. Created once per account. */
+/** The streaming profile that decides which qualities are made: kept the way this code describes it. */
 function ensureProfile() {
+  const profile = {
+    display_name: "YourTube HLS",
+    representations: JSON.stringify(
+      LADDER.map(({ side, bitRate }) => ({ transformation: `c_limit,w_${side},h_${side},br_${bitRate}` }))
+    ),
+  };
   profileReady ??= (async () => {
     try {
-      await call(`/streaming_profiles/${PROFILE}`, { admin: true, method: "GET" });
+      await call(`/streaming_profiles/${PROFILE}`, { admin: true, method: "PUT", json: profile });
     } catch (error) {
       if (error.status !== 404) throw error;
-      await call("/streaming_profiles", {
-        admin: true,
-        json: {
-          name: PROFILE,
-          display_name: "YourTube HLS",
-          representations: JSON.stringify(
-            LADDER.map(({ width, height, bitRate }) => ({ transformation: `c_limit,w_${width},h_${height},br_${bitRate}` }))
-          ),
-        },
-      });
+      await call("/streaming_profiles", { admin: true, json: { name: PROFILE, ...profile } });
     }
   })().catch((error) => {
     profileReady = undefined;

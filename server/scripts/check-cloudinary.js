@@ -1,5 +1,6 @@
 // Checks the Cloudinary account in CLOUDINARY_URL from end to end: upload, convert, play, delete.
 // Uploads a few seconds of test picture and removes it again. Run: npm run check:cloudinary
+// A frame size can be given, such as `-- 720x1280` for a portrait video.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -24,6 +25,7 @@ const status = async (url) => {
   return response.status;
 };
 
+const size = process.argv[2] ?? "1280x720";
 const id = `check${randomBytes(6).toString("hex")}`;
 const publicId = cloud.videoPublicId(id);
 const clip = path.join(os.tmpdir(), `${id}.mp4`);
@@ -31,7 +33,7 @@ let image;
 try {
   execFileSync("ffmpeg", [
     "-y", "-loglevel", "error",
-    "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=24:duration=4",
+    "-f", "lavfi", "-i", `testsrc=size=${size}:rate=24:duration=4`,
     "-f", "lavfi", "-i", "sine=duration=4",
     "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", clip,
   ]);
