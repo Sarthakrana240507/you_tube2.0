@@ -35,6 +35,8 @@ const userSchema = new mongoose.Schema(
       videos: { type: Boolean, default: true },
       likes: { type: Boolean, default: true },
     },
+    // While paused, nothing new is added to the person's watch history.
+    historyPaused: { type: Boolean, default: false },
     socialLinks: { website: link, github: link, twitter: link, instagram: link, youtube: link },
     joinedon: { type: Date, default: Date.now },
 

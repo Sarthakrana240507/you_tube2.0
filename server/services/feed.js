@@ -1,9 +1,8 @@
 import mongoose from "mongoose";
-import History from "../models/history.js";
-import Like from "../models/like.js";
 import Video from "../models/Video.js";
 import { canView, isManager, listedFilter } from "./access.js";
 import { mediaUrls } from "./media.js";
+import { buildTaste, explain, recommendedScore } from "./recommendations.js";
 
 const CHANNEL_FIELDS = "channelname name image verified subscriberCount";
 const HOUR = 60 * 60 * 1000;
@@ -57,27 +56,6 @@ const views = { $ifNull: ["$views", 0] };
 const popularity = { $log10: { $add: [views, 1] } };
 const hoursOld = (now) => ({ $max: [0, { $divide: [{ $subtract: [now, "$released"] }, HOUR] }] });
 
-/** What someone has watched and liked, used to rank their recommendations. */
-async function tasteOf(viewerId) {
-  const viewer = viewerId._id ?? viewerId;
-  const [watched, liked] = await Promise.all([
-    History.find({ viewer }).sort({ watchedAt: -1 }).limit(100).select("videoid").lean(),
-    Like.find({ viewer }).sort({ createdAt: -1 }).limit(100).select("videoid").lean(),
-  ]);
-  const ids = [...watched, ...liked].map((row) => row.videoid);
-  const seen = await Video.find({ _id: { $in: ids } }).select("category uploader").lean();
-
-  const counts = new Map();
-  for (const video of seen) {
-    if (video.category && video.category !== "other") counts.set(video.category, (counts.get(video.category) || 0) + 1);
-  }
-  return {
-    categories: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name),
-    channels: [...new Set(seen.map((video) => video.uploader).filter(Boolean))],
-    watched: watched.map((row) => row.videoid),
-  };
-}
-
 const STOP_WORDS = new Set("a an and are as at be by for from how in is it of on or the to this that with what why you your my our i we about into".split(" "));
 const words = (text) =>
   [...new Set(String(text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2 && !STOP_WORDS.has(word)))].slice(0, 20);
@@ -99,16 +77,8 @@ const scores = {
       { $pow: [{ $add: [hoursOld(now), 2] }, 1.5] },
     ],
   }),
-  // Favourite categories and channels first, already watched videos last.
-  recommended: ({ now, taste }) => ({
-    $add: [
-      oneIf({ $in: ["$category", taste.categories] }, 3),
-      oneIf({ $in: ["$uploader", taste.channels] }, 2),
-      popularity,
-      { $divide: [2, { $add: [1, { $divide: [hoursOld(now), 24 * 7] }] }] },
-      oneIf({ $in: ["$_id", taste.watched] }, -10),
-    ],
-  }),
+  // Rule-based and explainable: see services/recommendations.js for every signal and weight.
+  recommended: ({ now, taste }) => recommendedScore({ taste, now, hoursOld, popularity }),
   // Same topic first (tags, title words, category), then the same channel, then what this viewer
   // tends to watch. Videos they have already watched go down.
   related: ({ source, taste }) => ({
@@ -129,6 +99,10 @@ const scores = {
   }),
 };
 
+/** For "For you": says why each video was picked. */
+const withReasons = (items, taste) =>
+  taste ? items.map((video) => ({ ...video, reasons: explain(video, taste) })) : items;
+
 /**
  * One page of a feed. `before` freezes the set of videos at the first page, so uploads made while
  * someone scrolls do not shift later pages and repeat videos.
@@ -147,7 +121,7 @@ export async function getFeed({ sort = "recent", filter = {}, page = 1, limit = 
 
   // Without a signed-in viewer there is nothing to personalise.
   const order = sort === "recommended" && !viewer ? "trending" : sort;
-  const taste = (order === "recommended" || order === "related") && viewer ? await tasteOf(viewer) : undefined;
+  const taste = (order === "recommended" || order === "related") && viewer ? await buildTaste(viewer) : undefined;
 
   const [rows, total] = await Promise.all([
     Video.aggregate([
@@ -162,7 +136,7 @@ export async function getFeed({ sort = "recent", filter = {}, page = 1, limit = 
   ]);
 
   return {
-    items: await presentVideos(rows.slice(0, limit)),
+    items: await withReasons(await presentVideos(rows.slice(0, limit)), order === "recommended" ? taste : undefined),
     page,
     hasMore: rows.length > limit,
     total,

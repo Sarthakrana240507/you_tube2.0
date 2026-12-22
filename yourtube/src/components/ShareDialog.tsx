@@ -11,11 +11,8 @@ import { Input } from "./ui/input";
 export const shareLink = (video: Video, start = 0) =>
   `${window.location.origin}/watch/${video._id}${start > 0 ? `?t=${Math.floor(start)}` : ""}`;
 
-export default function ShareDialog({ video, currentTime = 0, onClose }: { video: Video; currentTime?: number; onClose: () => void }) {
-  const [withTime, setWithTime] = useState(false);
-  const start = Math.floor(currentTime);
-  const url = shareLink(video, withTime ? start : 0);
-  const title = videoTitle(video);
+/** Copy, the phone's share menu, and links to other apps for any address. */
+export function ShareLinks({ title, url, label = "Link" }: { title: string; url: string; label?: string }) {
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const copy = async () => {
@@ -30,7 +27,6 @@ export default function ShareDialog({ video, currentTime = 0, onClose }: { video
   const nativeShare = async () => {
     try {
       await navigator.share({ title, url });
-      onClose();
     } catch (error) {
       if ((error as Error).name !== "AbortError") toast.error("Could not open the share menu");
     }
@@ -46,6 +42,60 @@ export default function ShareDialog({ video, currentTime = 0, onClose }: { video
   ];
 
   return (
+    <>
+      <div className="flex gap-2">
+        <Input readOnly aria-label={label} value={url} onFocus={(e) => e.currentTarget.select()} />
+        <Button onClick={copy}>
+          <Copy className="h-4 w-4" /> Copy
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {canShare && (
+          <Button variant="secondary" onClick={nativeShare}>
+            <Send className="h-4 w-4" /> Share via…
+          </Button>
+        )}
+        {targets.map(({ name, href }) => (
+          <Button key={name} variant="secondary" asChild>
+            <a href={href} target="_blank" rel="noopener noreferrer">{name}</a>
+          </Button>
+        ))}
+        <Button variant="secondary" asChild>
+          <a href={`mailto:?subject=${text}&body=${link}`}>
+            <Mail className="h-4 w-4" /> Email
+          </a>
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** Sharing a playlist: the same links, and a word on who can open it. */
+export function SharePlaylistDialog({ playlist, onClose }: { playlist: { _id: string; title: string; visibility: string }; onClose: () => void }) {
+  const url = `${window.location.origin}/playlists/${playlist._id}`;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Share playlist</DialogTitle>
+          <DialogDescription className="line-clamp-2">{playlist.title}</DialogDescription>
+        </DialogHeader>
+        <ShareLinks title={playlist.title} url={url} />
+        {playlist.visibility === "private" && <p className="text-xs text-muted-foreground">This playlist is private. Only you can open this link. Change it to Unlisted or Public to share it.</p>}
+        {playlist.visibility === "unlisted" && <p className="text-xs text-muted-foreground">This playlist is unlisted. Anyone with the link can open it.</p>}
+        {playlist.visibility === "public" && <p className="text-xs text-muted-foreground">This playlist is public. It is also shown on your channel.</p>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function ShareDialog({ video, currentTime = 0, onClose }: { video: Video; currentTime?: number; onClose: () => void }) {
+  const [withTime, setWithTime] = useState(false);
+  const start = Math.floor(currentTime);
+  const url = shareLink(video, withTime ? start : 0);
+  const title = videoTitle(video);
+
+  return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -53,12 +103,7 @@ export default function ShareDialog({ video, currentTime = 0, onClose }: { video
           <DialogDescription className="line-clamp-2">{title}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex gap-2">
-          <Input readOnly aria-label="Video link" value={url} onFocus={(e) => e.currentTarget.select()} />
-          <Button onClick={copy}>
-            <Copy className="h-4 w-4" /> Copy
-          </Button>
-        </div>
+        <ShareLinks title={title} url={url} label="Video link" />
 
         {start > 0 && (
           <label className="flex items-center gap-2 text-sm">
@@ -66,24 +111,6 @@ export default function ShareDialog({ video, currentTime = 0, onClose }: { video
             Start at {formatDuration(start)}
           </label>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          {canShare && (
-            <Button variant="secondary" onClick={nativeShare}>
-              <Send className="h-4 w-4" /> Share via…
-            </Button>
-          )}
-          {targets.map(({ name, href }) => (
-            <Button key={name} variant="secondary" asChild>
-              <a href={href} target="_blank" rel="noopener noreferrer">{name}</a>
-            </Button>
-          ))}
-          <Button variant="secondary" asChild>
-            <a href={`mailto:?subject=${text}&body=${link}`}>
-              <Mail className="h-4 w-4" /> Email
-            </a>
-          </Button>
-        </div>
 
         {video.visibility === "private" && <p className="text-xs text-muted-foreground">This video is private. Only you can open this link.</p>}
         {video.visibility === "unlisted" && <p className="text-xs text-muted-foreground">This video is unlisted. Anyone with the link can watch it.</p>}

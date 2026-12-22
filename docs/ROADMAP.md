@@ -13,7 +13,7 @@ missing live test is recorded in [PROGRESS.md](PROGRESS.md).
 | 4 | Player and watch | Controls, quality, captions, progress, view de-duplication, related, Subscribe button | – |
 | 5 | Social | Reactions, threaded comments, moderation, subscriptions, notifications | – |
 | 6 | Channels and Creator Studio | Channel pages, dashboard, analytics from recorded events | – |
-| 7 | Playlists and library | Playlists, history controls, rule-based recommendations | – |
+| 7 | Playlists and library | Playlists with visibility, ordering, sharing and saving; library page; history controls; rule-based, explained recommendations | – |
 | 8 | Shorts | Vertical player on the same video pipeline | – |
 | 9 | Live and real time | Live streaming adapter, chat, improved video call | Media server, TURN |
 | 10 | Search | Filters, suggestions, search history, scoring | – |

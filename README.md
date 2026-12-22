@@ -36,7 +36,7 @@ long one), once per viewer per day. Opening, reloading or replaying a video adds
 credits no more watching time than has really passed. Creators see watch time in their video page.
 
 **Channel page** – banner, profile picture, name, @handle, description, subscriber and video counts, Subscribe, links,
-and tabs: Home (latest and popular videos), Videos, About. The Shorts, Live, Playlists and Community tabs appear when a
+and tabs: Home (latest and popular videos), Videos, About. The Shorts, Live and Community tabs, and the Playlists tab (public playlists), appear when a
 channel has that content (those features arrive in later phases).
 
 **Creator Studio** – its own menu: **Dashboard** (subscribers, published videos, views and watch time, a views chart for
@@ -66,7 +66,19 @@ channels you follow, and a list of those channels with Unsubscribe.
 subscribers, comments on your videos, replies to your comments, likes on your videos and new videos from channels you
 subscribe to. Mark one or all as read, delete, and switch each kind off. Scheduled videos are announced when their time comes.
 
-**Library** – watch history, watch later, liked videos, downloads, private playlists.
+**Playlists** – create, rename, describe and delete playlists; add and remove videos from any video's menu; reorder with
+the Move up / Move down buttons; choose **Public** (anyone, and listed on your channel's Playlists tab), **Unlisted** (anyone
+with the link) or **Private** (only you). Share a playlist by link, WhatsApp, X, Facebook, Telegram or e-mail. Other signed-in
+people can **Save** a public or unlisted playlist to their library. "Play all" opens the first video and keeps the playlist:
+the next video of the list plays when one ends, with the list shown beside the player. Videos that are hidden from a viewer are
+left out of what that viewer sees and counts.
+
+**Library** – one page (side menu → Library) with Continue watching, History, Watch later, Liked videos, your playlists, saved
+playlists, subscriptions and downloads. **History controls:** remove one video, clear all history, pause and resume history
+(while paused nothing is added and nothing is offered to continue).
+
+**Recommendations** – the "For you" feed learns from your own activity and says why it chose a video, for example
+"Because you watch Music videos". See "How the feeds are ordered" for the exact rules.
 
 **Real time** – who is online, and a peer-to-peer video call with screen sharing and recording.
 
@@ -74,7 +86,7 @@ subscribe to. Mark one or all as read, delete, and switch each kind off. Schedul
 
 **Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
 
-**Not built yet:** automatically generated subtitles, Shorts, live streaming, admin dashboard (reports are saved but there is no
+**Not built yet:** automatically generated subtitles, Shorts, collaborative playlists, live streaming, admin dashboard (reports are saved but there is no
 screen to review them).
 
 ## Technology
@@ -215,7 +227,7 @@ Other commands (in `server/`): `npm run make:admin -- you@example.com`,
 4. **Watch:** tap the middle to play or pause; double tap a side to skip 10 s; triple tap the middle for the
    next video, the left for comments, the right to leave.
 5. **React:** like, dislike, save to Watch later, download (one a day on the Free plan), share, comment and reply. Use a second account to see subscriptions and notifications working: subscribe to a channel, comment on its videos and watch the bell.
-6. **Library:** History, Playlists, Watch later, Liked videos and Downloads are in the side menu.
+6. **Library:** the Library page gathers History, Watch later, Liked videos, Playlists, Subscriptions and Downloads. Create a playlist from the three dots on a video or on the Playlists page; open it to rename it, change who can see it, reorder or share it. Use a second account to save it.
 7. **Settings:** profile, picture, password and signed-in devices.
 
 Shorts and an admin dashboard do not exist yet. The only admin abilities
@@ -228,8 +240,14 @@ today are API calls: changing roles, marking a channel verified, adding a video 
 - **Trending:** views and likes, divided by the video's age, so new activity counts for more.
 - **Related (next to a video):** a shared category, channel, tags and words in the title raise a video;
   your own viewing habits raise it a little, and videos you have already watched go down.
-- **For you:** categories and channels you have watched or liked first, then popular and new videos;
-  videos you already watched go last. These are fixed rules, not machine learning.
+- **For you:** every video gets a score from fixed rules (`server/services/recommendations.js`, weights in `WEIGHTS`):
+  its category matches your favourite categories (+3, less for the 2nd and 3rd); each of your favourite tags it has
+  (+0.8, at most three); it is from a channel you subscribe to (+2.5) or watch a lot (+1.2); its popularity (log of views, ×1)
+  and newness (+2, fading over weeks). Your taste comes from your last 100 watched videos weighted by how much you really
+  watched (a few seconds counts for nothing), your likes (counted twice) and your subscriptions. A video you watched to the
+  end goes down (-10), one you only started goes down a little (-2). Each video in the feed shows the strongest reason.
+  These are fixed, readable rules, not machine learning; to try another method, replace the scoring function and keep the
+  rest.
 
 ## Authentication and authorization
 

@@ -106,9 +106,8 @@ test("card menu: watch later, share, playlist, report", async ({ page, context }
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Playlists" }).click();
   await page.getByRole("link", { name: /Trips/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trips" })).toBeVisible();
-  await expect(cards(page)).toHaveCount(1);
-  await page.getByRole("button", { name: "More options" }).click();
-  await page.getByRole("menuitem", { name: "Remove from playlist" }).click();
+  await expect(page.locator("ol > li")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Remove .* from playlist$/ }).click();
   await expect(page.getByText("This playlist is empty")).toBeVisible();
 
   await page.goto("/playlists");

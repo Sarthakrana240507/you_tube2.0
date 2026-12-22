@@ -6,6 +6,7 @@ import VideoFeed from "@/components/VideoFeed";
 import { useAuth } from "@/lib/AuthContext";
 import { CATEGORIES } from "@/lib/categories";
 import { useApi } from "@/lib/useApi";
+import { resumeProgress } from "@/lib/video";
 import type { LibraryEntry, User } from "@/types";
 
 const FEEDS = [
@@ -18,12 +19,7 @@ function Home({ user, choice }: { user: User | null; choice: string }) {
   const personal = !choice && Boolean(user);
   const history = useApi<LibraryEntry[]>(personal ? "/history?limit=12" : null);
   const entries = history.data ?? [];
-  // Stopped part way: not at the very start and not near the end.
-  const progressOf = (entry: LibraryEntry) => {
-    const length = entry.videoid.duration ?? 0;
-    const at = entry.position ?? 0;
-    return length > 0 && at >= 5 && at < Math.max(length - 10, length * 0.95) ? at / length : undefined;
-  };
+  const progressOf = resumeProgress;
   const unfinished = entries.filter((entry) => progressOf(entry) !== undefined).slice(0, 4);
   const recent = entries.filter((entry) => !unfinished.includes(entry)).slice(0, 4);
   const watched = entries.map((entry) => entry.videoid);

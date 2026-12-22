@@ -29,7 +29,7 @@ function useNearScreen<T extends Element>() {
   return { ref, near };
 }
 
-export function Thumbnail({ video, className = "", progress }: { video: Video; className?: string; progress?: number }) {
+export function Thumbnail({ video, className = "", progress, href }: { video: Video; className?: string; progress?: number; href?: string }) {
   const { ref, near } = useNearScreen<HTMLAnchorElement>();
   const [measured, setMeasured] = useState<number>();
   // Processed videos have a picture; older ones show a frame of the file itself.
@@ -39,7 +39,7 @@ export function Thumbnail({ video, className = "", progress }: { video: Video; c
   const duration = length ? formatDuration(length) : "";
 
   return (
-    <Link ref={ref} href={`/watch/${video._id}`} className={`relative block aspect-video overflow-hidden rounded-lg bg-muted ${className}`}>
+    <Link ref={ref} href={href ?? `/watch/${video._id}`} className={`relative block aspect-video overflow-hidden rounded-lg bg-muted ${className}`}>
       {picture ? (
         <img src={picture} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" />
       ) : !src ? (
@@ -124,6 +124,7 @@ export default function VideoCard({ video, progress }: { video: Video; progress?
           <p>
             {viewCount(video)} • {timeAgo(publishedDate(video))}
           </p>
+          {video.reasons?.[0] && <p className="mt-0.5 text-xs italic">{video.reasons[0]}</p>}
         </div>
         <VideoMenu video={video} />
       </div>

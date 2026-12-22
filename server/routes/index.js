@@ -26,6 +26,7 @@ import * as creator from "../controllers/analytics.js";
 import * as studio from "../controllers/studio.js";
 import * as uploads from "../controllers/upload.js";
 import { AUDIENCE, LICENSES, STATUS, VISIBILITY } from "../models/Video.js";
+import { PLAYLIST_VISIBILITY } from "../models/Playlist.js";
 import { REPORT_REASONS } from "../models/Report.js";
 import { CATEGORIES } from "../utils/categories.js";
 
@@ -92,6 +93,7 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
   r.post("/users/me/banner", requireAuth, banner.single("image"), h(user.uploadBanner));
   r.delete("/users/me/banner", requireAuth, h(user.removeBanner));
   r.get("/users/:id", byId, h(user.getPublicProfile));
+  r.get("/users/:id/playlists", optionalAuth, byId, h(playlist.listChannelPlaylists));
   r.patch("/users/:id/role", requireAuth, requireRole("admin"), validate({ params: z.object({ id: objectId }), body: z.object({ role: z.enum(["user", "admin"]) }) }), h(user.setRole));
 
   r.patch("/users/:id/verified", requireAuth, requireRole("admin"), validate({ params: z.object({ id: objectId }), body: z.object({ verified: z.boolean() }) }), h(user.setVerified));
@@ -200,16 +202,26 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
   r.post("/watch-later/:videoId", requireAuth, byVideo, h(later.toggleWatchLater));
 
   r.get("/history", requireAuth, validate({ query: z.object({ limit: z.coerce.number().int().min(1).max(48).optional() }) }), h(history.listHistory));
+  r.get("/history/settings", requireAuth, h(history.getHistorySettings));
+  r.put("/history/settings", requireAuth, validate({ body: z.object({ paused: z.boolean() }) }), h(history.setHistorySettings));
+  r.delete("/history", requireAuth, h(history.clearHistory));
   r.post("/history/:videoId", requireAuth, byVideo, h(history.recordHistory));
   r.delete("/history/:entryId", requireAuth, validate({ params: z.object({ entryId: objectId }) }), h(history.removeHistoryEntry));
 
   r.get("/downloads", requireAuth, h(download.listDownloads));
   r.post("/downloads/:videoId", requireAuth, byVideo, h(download.recordDownload));
 
+  // The fixed paths come before the ones with an id.
+  const visibility = z.enum(PLAYLIST_VISIBILITY);
   r.get("/playlists", requireAuth, validate({ query: z.object({ videoId: objectId.optional() }) }), h(playlist.listPlaylists));
-  r.post("/playlists", requireAuth, validate({ body: z.object({ title: text(100) }) }), h(playlist.createPlaylist));
-  r.get("/playlists/:id", requireAuth, byId, h(playlist.getPlaylist));
-  r.get("/playlists/:id/videos", requireAuth, byId, h(playlist.listPlaylistVideos));
+  r.get("/playlists/saved", requireAuth, h(playlist.listSaved));
+  r.post("/playlists", requireAuth, validate({ body: z.object({ title: text(100), description: z.string().trim().max(500).optional(), visibility: visibility.optional() }) }), h(playlist.createPlaylist));
+  r.get("/playlists/:id", optionalAuth, byId, h(playlist.getPlaylist));
+  r.patch("/playlists/:id", requireAuth, validate({ params: z.object({ id: objectId }), body: z.object({ title: text(100).optional(), description: z.string().trim().max(500).optional(), visibility: visibility.optional() }) }), h(playlist.updatePlaylist));
+  r.get("/playlists/:id/videos", optionalAuth, byId, h(playlist.listPlaylistVideos));
+  r.put("/playlists/:id/order", requireAuth, validate({ params: z.object({ id: objectId }), body: z.object({ videoIds: z.array(objectId).max(500) }) }), h(playlist.reorder));
+  r.put("/playlists/:id/save", requireAuth, byId, h(playlist.savePlaylist));
+  r.delete("/playlists/:id/save", requireAuth, byId, h(playlist.unsavePlaylist));
   r.delete("/playlists/:id", requireAuth, byId, h(playlist.deletePlaylist));
   r.put("/playlists/:id/videos/:videoId", requireAuth, byPlaylistVideo, h(playlist.addToPlaylist));
   r.delete("/playlists/:id/videos/:videoId", requireAuth, byPlaylistVideo, h(playlist.removeFromPlaylist));

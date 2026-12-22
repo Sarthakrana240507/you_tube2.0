@@ -1,6 +1,6 @@
 import { formatDistanceToNow } from "date-fns";
 import { API_URL, assetUrl } from "./config";
-import type { Video } from "@/types";
+import type { LibraryEntry, Video } from "@/types";
 
 /** The adaptive stream of a processed video. */
 export const streamSrc = (video: Video) => assetUrl(video.playback?.hls);
@@ -26,4 +26,11 @@ export function formatDuration(seconds: number) {
   const m = Math.floor((total % 3600) / 60);
   const s = String(total % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** How far someone got in a video they stopped part way (0 to 1), or undefined when it is not worth continuing. */
+export function resumeProgress(entry: LibraryEntry) {
+  const length = entry.videoid.duration ?? 0;
+  const at = entry.position ?? 0;
+  return length > 0 && at >= 5 && at < Math.max(length - 10, length * 0.95) ? at / length : undefined;
 }

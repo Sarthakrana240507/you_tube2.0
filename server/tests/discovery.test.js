@@ -82,6 +82,8 @@ describe("feeds", () => {
 
   test("recommendations follow what was watched and liked", async () => {
     okBody(await viewer.post(`/api/history/${byTitle["lesson one"]}`));
+    // Watched to the end: that is what pushes a video down. (Opening it alone is a smaller step.)
+    await (await import("../models/history.js")).default.updateMany({}, { watchSeconds: 600 });
     const feed = titles(await get("/api/videos?sort=recommended", viewer));
     assert.equal(feed[0], "lesson two", "same category and channel as the watched video");
     assert.equal(feed.at(-1), "lesson one", "already watched goes last");

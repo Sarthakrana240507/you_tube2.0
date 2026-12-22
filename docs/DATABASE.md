@@ -36,7 +36,7 @@ erDiagram
 
 | Collection | Important fields | Indexes |
 |---|---|---|
-| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, banner, socialLinks, commentsOnByDefault, notificationPrefs, subscriberCount, verified, downloads, plan | unique `email`; unique `username` |
+| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, banner, socialLinks, commentsOnByDefault, notificationPrefs, subscriberCount, verified, downloads, plan, historyPaused | unique `email`; unique `username` |
 | `sessions` | user, tokenHash, previousHash, userAgent, expiresAt | `user`; expiry (auto delete) |
 | `authtokens` | user, type (verify, reset, otp), hash, attempts, expiresAt | `user+type`, `hash`; expiry |
 | `videos` | videotitle, description, category, tags, duration, visibility, status, publishAt, publishedAt, audience, language, license, commentsEnabled, notifiedAt (set when subscribers were told), media (where the files are), processing (state, progress, error, attempts), uploader, videochanel, views, watchSeconds, Like, Dislike | `createdAt`; `uploader+createdAt`; `userId+createdAt`; `category+createdAt`; `processing.state` |
@@ -45,8 +45,9 @@ erDiagram
 | `videodailies` | videoid, owner, day (UTC), views, watchSeconds, sources (views by origin) | unique `videoid+day`; `owner+day` |
 | `viewlogs` | videoid, viewer, watched, lastPingAt, counted | unique `videoid+viewer`; expires 24 hours after creation |
 | `uploadsessions` | owner, videoid, provider, extension, size, received, expiresAt | `owner`; `expiresAt` |
-| `playlists` | owner, title | `owner+updatedAt` |
-| `playlistitems` | playlist, videoid | unique `playlist+videoid` |
+| `playlists` | owner, title, description, visibility (public, unlisted, private) | `owner+updatedAt`; `owner+visibility` |
+| `playlistitems` | playlist, videoid, position (order in the list) | unique `playlist+videoid`; `playlist+position+createdAt` |
+| `savedplaylists` | user, playlist | unique `user+playlist` |
 | `reports` | reporter, videoid, reason, details, status | unique `reporter+videoid`; `status+createdAt` |
 | `comments` | videoId, userId, text, city, likes, dislikes, likedBy, dislikedBy, parentId, depth, replyCount, pinned, editedAt | `videoId+createdAt`; `videoId+parentId+createdAt`; `parentId+createdAt` |
 | `commentreports` | reporter, commentid, videoid, reason, details, status | unique `reporter+commentid` |

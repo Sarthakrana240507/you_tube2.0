@@ -8,11 +8,27 @@ import { ErrorState, Spinner } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import SubscribeButton from "@/components/SubscribeButton";
 import VideoFeed from "@/components/VideoFeed";
+import PlaylistCard from "@/components/PlaylistCard";
 import VideoCard from "@/components/videocard";
 import VideoUploader from "@/components/VideoUploader";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
-import { SOCIAL_SITES, type Channel, type Page, type Video } from "@/types";
+import { SOCIAL_SITES, type Channel, type Page, type Playlist, type Video } from "@/types";
+
+/** The channel's public playlists. */
+function ChannelPlaylists({ id }: { id: string }) {
+  const { data, error, loading } = useApi<Playlist[]>(`/users/${encodeURIComponent(id)}/playlists`);
+  if (loading) return <Spinner />;
+  if (error) return <p role="alert" className="p-4 text-sm text-red-500">{error}</p>;
+  if (!data?.length) return <p className="p-4 text-sm text-muted-foreground">No public playlists.</p>;
+  return (
+    <ul className="m-4 divide-y rounded-lg border">
+      {data.map((playlist) => (
+        <PlaylistCard key={playlist._id} playlist={playlist} />
+      ))}
+    </ul>
+  );
+}
 
 /** A few of the channel's videos, for the Home tab. */
 function Shelf({ title, url, onMore }: { title: string; url: string; onMore?: () => void }) {
@@ -88,6 +104,8 @@ function ChannelView({ id }: { id: string }) {
           <VideoFeed url={`/videos?uploader=${channel._id}`} emptyText="No videos uploaded yet." />
         </div>
       )}
+
+      {tab === "playlists" && <ChannelPlaylists id={channel._id} />}
 
       {tab === "about" && (
         <div className="max-w-2xl space-y-4 p-4 text-sm">

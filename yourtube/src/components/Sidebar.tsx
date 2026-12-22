@@ -1,4 +1,4 @@
-import { Clapperboard, Clock, Bell, Users, Compass, Download, History, Home, ListVideo, PlusSquare, Settings, ThumbsUp, User, Youtube } from "lucide-react";
+import { Clapperboard, Clock, Bell, Library, Users, Compass, Download, History, Home, ListVideo, PlusSquare, Settings, ThumbsUp, User, Youtube } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -21,6 +21,7 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }: Props) {
     { href: "/", label: "Home", icon: Home },
     { href: "/explore", label: "Explore", icon: Compass },
     ...(user ? [{ href: "/subscriptions", label: "Subscriptions", icon: Users }] : []),
+    ...(user ? [{ href: "/library", label: "Library", icon: Library }] : []),
     { href: "/history", label: "History", icon: History },
     { href: "/playlists", label: "Playlists", icon: ListVideo },
     { href: "/watch-later", label: "Watch later", icon: Clock },

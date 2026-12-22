@@ -200,20 +200,35 @@ announced to subscribers once it is ready, public and published (scheduled video
 | GET `/reactions/liked` | liked videos |
 | GET `/watch-later` · GET `/watch-later/:videoId` | list · `{"saved":true}` |
 | POST `/watch-later/:videoId` | toggles, `{"saved":true}` |
-| GET `/history?limit=` · POST `/history/:videoId` | list, newest first, each with `position` (seconds) and `watchSeconds` · `{"recorded":true}` |
-| DELETE `/history/:entryId` | `{"removed":true}` |
+| GET `/history?limit=` · POST `/history/:videoId` | list, newest first, each with `position` (seconds) and `watchSeconds` · `{"recorded":true}`, or `{"recorded":false,"paused":true}` while history is paused |
+| DELETE `/history/:entryId` · DELETE `/history` | `{"removed":true}` · `{"removed":<count>}` (everything) |
+| GET · PUT `/history/settings` | `{"paused":false}`; PUT body `{"paused":true}` |
 | GET `/downloads` | downloaded videos |
 | POST `/downloads/:videoId` | `{"downloads":[...],"lastDownload":"..."}`; 403 `DOWNLOAD_LIMIT` |
 
-## Playlists and reports (signed-in user; playlists are private)
+## Playlists and reports
+
+Playlists have a `visibility`: `public`, `unlisted` or `private` (the default). Public and unlisted playlists can be opened by anyone with
+the link; a private one answers 404 to everyone but its owner. Counts and lists only include videos the person asking may see.
+
+| Method and path | Needs | Body | Data returned |
+|---|---|---|---|
+| GET `/playlists?videoId=` | sign-in | – | your playlists `[{"_id","title","description","visibility","count","thumbnail","updatedAt","contains"}]` |
+| GET `/playlists/saved` | sign-in | – | playlists you saved |
+| POST `/playlists` | sign-in | `title, description?, visibility?` | the playlist (201); at most 100 per user |
+| GET `/playlists/:id` | optional | – | the playlist with `owner`, `isOwner`, `saved`, `count` |
+| PATCH `/playlists/:id` | owner | `title?, description?, visibility?` | the playlist |
+| GET `/playlists/:id/videos` | optional | – | entries `{videoid, createdAt}` in the playlist's order |
+| PUT `/playlists/:id/order` | owner | `videoIds` (every video in the new order) | `{"reordered":true}`; 409 `PLAYLIST_CHANGED` if the list is not exactly the playlist's videos |
+| PUT · DELETE `/playlists/:id/videos/:videoId` | owner | – | `{"added":true}` · `{"added":false}`; at most 500 videos; new videos go last |
+| PUT · DELETE `/playlists/:id/save` | sign-in | – | `{"saved":true}` · `{"saved":false}`; 400 for your own playlist |
+| DELETE `/playlists/:id` | owner | – | `{"deleted":true}` (saved copies disappear too) |
+| GET `/users/:id/playlists` | optional | – | the channel's public playlists that have videos |
+
+`GET /videos?sort=recommended` (signed in) adds `reasons` (at most two short sentences) to each video.
 
 | Method and path | Body | Data returned |
 |---|---|---|
-| GET `/playlists?videoId=` | – | `[{"_id","title","count","contains"}]` |
-| POST `/playlists` | `title` | the playlist (201); at most 100 per user |
-| GET `/playlists/:id` · GET `/playlists/:id/videos` | – | title · entries `{videoid, createdAt}` |
-| DELETE `/playlists/:id` | – | `{"deleted":true}` |
-| PUT · DELETE `/playlists/:id/videos/:videoId` | – | `{"added":true}` · `{"added":false}` |
 | POST `/reports/videos/:videoId` | `reason, details?` | `{"reported":true}`; one report per user and video |
 
 Reasons: `spam, harassment, hate, violence, sexual, copyright, misleading, other`.

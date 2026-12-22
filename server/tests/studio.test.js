@@ -53,7 +53,7 @@ describe("channel page facts", () => {
     const channel = okBody(await request(app).get(`/api/users/${cleo.user._id}`));
     assert.equal(channel.videoCount, 2, "the draft is not listed");
     assert.equal(channel.totalViews, 15);
-    assert.deepEqual(channel.tabs, { videos: true, shorts: false, live: false, playlists: false, community: false });
+    assert.deepEqual(channel.tabs, { videos: true, playlists: false, shorts: false, live: false, community: false });
     assert.equal(channel.email, undefined);
     const empty = okBody(await request(app).get(`/api/users/${ann.user._id}`));
     assert.equal(empty.videoCount, 0);

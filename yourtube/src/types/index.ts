@@ -72,6 +72,8 @@ export interface Video {
   captions?: Caption[];
   /** Seconds to continue from, for a signed-in viewer who stopped part way. */
   resume?: number;
+  /** Why this video was suggested to the signed-in viewer ("For you" only). */
+  reasons?: string[];
 }
 
 export interface Caption {
@@ -163,12 +165,27 @@ export interface Page<T> {
   before: string;
 }
 
+export type PlaylistVisibility = "public" | "unlisted" | "private";
+
 export interface Playlist {
   _id: string;
   title: string;
+  description?: string;
+  visibility: PlaylistVisibility;
   count: number;
+  /** A picture from its first video. */
+  thumbnail?: string;
+  updatedAt?: string;
   /** Whether it holds the video that was asked about. */
   contains: boolean;
+  /** On saved playlists: who made it. */
+  owner?: { _id: string; name?: string };
+}
+
+export interface PlaylistDetail extends Omit<Playlist, "contains" | "owner"> {
+  isOwner: boolean;
+  saved: boolean;
+  owner: { _id: string; name?: string; image?: string; verified: boolean } | null;
 }
 
 export interface AnalyticsDay {

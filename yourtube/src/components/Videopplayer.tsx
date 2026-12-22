@@ -26,6 +26,8 @@ interface Props {
   onCloseSite?: () => void;
   /** Seconds to start at, from a shared link. It wins over where this viewer stopped. */
   startAt?: number;
+  /** Added to the address of the next video, to stay in a playlist. */
+  nextQuery?: string;
 }
 
 interface Level {
@@ -45,7 +47,7 @@ const shortSide = (width?: number, height?: number) => Math.min(width || Infinit
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) && !(target instanceof HTMLInputElement && target.type === "range");
 
-export default function Videopplayer({ video, nextVideoId, theater, onTheater, onShowComments, onCloseSite, startAt }: Props) {
+export default function Videopplayer({ video, nextVideoId, theater, onTheater, onShowComments, onCloseSite, startAt, nextQuery = "" }: Props) {
   const router = useRouter();
   const { user } = useAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -199,12 +201,12 @@ export default function Videopplayer({ video, nextVideoId, theater, onTheater, o
   useEffect(() => {
     if (upNext === null) return;
     if (upNext <= 0) {
-      if (nextVideoId) router.push(`/watch/${nextVideoId}`);
+      if (nextVideoId) router.push(`/watch/${nextVideoId}${nextQuery}`);
       return;
     }
     const timer = window.setTimeout(() => setUpNext(upNext - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [upNext, nextVideoId, router]);
+  }, [upNext, nextVideoId, nextQuery, router]);
 
   useEffect(() => {
     const pending = taps.current;
@@ -413,7 +415,7 @@ export default function Videopplayer({ video, nextVideoId, theater, onTheater, o
     if (count === 1 && region === "middle") togglePlay();
     if (count === 2 && region !== "middle") skip(region === "right" ? 10 : -10);
     if (count >= 3) {
-      if (region === "middle" && nextVideoId) router.push(`/watch/${nextVideoId}`);
+      if (region === "middle" && nextVideoId) router.push(`/watch/${nextVideoId}${nextQuery}`);
       if (region === "right") onCloseSite?.();
       if (region === "left") onShowComments?.();
     }
@@ -491,7 +493,7 @@ export default function Videopplayer({ video, nextVideoId, theater, onTheater, o
         <div onClick={(e) => e.stopPropagation()} className="absolute inset-0 flex cursor-default flex-col items-center justify-center gap-3 bg-black/70 text-white">
           <p>Up next in {upNext}</p>
           <div className="flex gap-2">
-            <button onClick={() => nextVideoId && router.push(`/watch/${nextVideoId}`)} className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-black">Play now</button>
+            <button onClick={() => nextVideoId && router.push(`/watch/${nextVideoId}${nextQuery}`)} className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-black">Play now</button>
             <button onClick={() => setUpNext(null)} className="rounded-full border border-white px-4 py-1.5 text-sm">Cancel</button>
           </div>
         </div>

@@ -66,7 +66,8 @@ export async function trackWatch({ video, user, key, position, watched, source, 
     );
   }
 
-  if (user) {
+  // Nothing is added to the history while the viewer has paused it.
+  if (user && !user.historyPaused) {
     const place = video.duration ? Math.min(position, video.duration) : position;
     await History.findOneAndUpdate(
       { viewer: user._id, videoid: video._id },

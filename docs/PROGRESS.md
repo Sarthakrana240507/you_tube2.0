@@ -11,7 +11,8 @@
 | 4 – Player and watch page | **Complete**, deployed and confirmed by the owner on the live site |
 | 5 – Interactions and social | **Complete**, deployed and confirmed by the owner on the live site |
 | 6 – Channels and Creator Studio | **Complete**, deployed and confirmed by the owner on the live site |
-| 7–15 | Not started. **Next after Phase 6: Phase 7 – playlists and library** |
+| 7 – Playlists, library, personalization | **In progress**: built and tested; waiting for the owner to confirm on the live site |
+| 8–15 | Not started. **Next after Phase 7: Phase 8 – Shorts** |
 
 ## Phase 0 – what was done
 
@@ -245,6 +246,33 @@ subscribers, likes, comments, activity, moderation). The browser test uses real 
 dashboard, analytics, content filters, community tabs and customization.
 
 **Not tested:** how the charts look on very old browsers; very large channels (the Studio video list shows up to 200 videos).
+
+## Phase 7 – what was done
+
+- **Playlists:** create (title, description, visibility), rename/describe/change visibility (`PATCH`), delete, add and remove videos,
+  reorder (`PUT /playlists/:id/order`; the server refuses a list that is not exactly the playlist's videos), share (link and apps),
+  save other people's public or unlisted playlists. Private playlists answer 404 to everyone but the owner. Videos a viewer may not
+  see (private, draft, scheduled, removed) are left out of that viewer's list and count.
+- **Playing a playlist:** `/watch/<id>?list=<playlist>` keeps the list; autoplay and "next" follow it, and a panel beside the player
+  shows the list with the current video marked. "Play all" is on the playlist page.
+- **Library page** (`/library`, side menu): Continue watching, History, Watch later, Liked, Created playlists, Saved playlists,
+  Subscriptions, Downloads, each with "See all". Channel pages show a Playlists tab with the owner's public playlists.
+- **History controls:** remove one, clear all, pause and resume (`users.historyPaused`; while paused no history is written).
+- **Recommendations:** `server/services/recommendations.js` is one readable module: taste from the last 100 watched videos
+  (weighted by real watch time), likes and subscriptions; scoring rules with named weights; `explain()` gives the reason shown on
+  each "For you" card. The old inline code in `feed.js` was replaced by it; to try another method change `recommendedScore`.
+
+**Database:** `playlists.description/visibility`, `playlistitems.position`, new `savedplaylists`, `users.historyPaused`. Existing playlists
+stay private and keep their order (by date added).
+**API:** see "Playlists" and "Reactions and library" in `docs/API.md`; `GET /users/:id/playlists`; `reasons` on recommended videos.
+
+**Tests:** 145 backend and 19 browser tests passed; type check, lint and production build passed. The backend tests cover the
+visibility matrix, reordering and its refusals, hidden and deleted videos, saving, deleting with saved copies, history pause/clear/remove
+and the recommendation rules (reasons, subscription effect, accidental seconds, weights). The browser test uses real uploads and three
+people: create, edit, reorder, remove, share, open as a visitor and as a second user, save, Play all, library page, channel Playlists
+tab, history pause/clear and a recommendation with its reason.
+
+**Not tested:** playlists with hundreds of videos in the browser; dragging to reorder (the page uses Move up / Move down buttons).
 
 ## Not verified (needs you)
 

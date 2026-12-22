@@ -56,7 +56,7 @@ test("create channel, upload, watch, react, save, comment, search, download, upg
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   // The upload leads to the video's edit page, which follows the processing.
   await expect(page).toHaveURL(/\/studio\/[a-f0-9]{24}$/);
-  await expect(page.getByRole("status")).toHaveText("Public", { timeout: 60_000 });
+  await expect(page.locator("p[role=status]")).toHaveText("Public", { timeout: 60_000 });
   await expect(page.getByText(/^Qualities: /)).toBeVisible();
 
   await page.getByRole("navigation", { name: "Creator Studio" }).getByRole("link", { name: "Your channel" }).click();

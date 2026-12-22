@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 import Comments from "@/components/Comments";
+import PlaylistPanel from "@/components/PlaylistPanel";
 import OnlineFriends from "@/components/OnlineFriends";
 import RelatedVideos from "@/components/RelatedVideos";
 import { ErrorState, Spinner } from "@/components/states";
@@ -16,13 +17,17 @@ import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
 import { usePolling } from "@/lib/usePolling";
 import { usePreference } from "@/lib/usePreference";
-import type { Page, Video } from "@/types";
+import type { LibraryEntry, Page, PlaylistDetail, Video } from "@/types";
 
 function WatchView({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const { data: video, error, loading, reload, setData } = useApi<Video>(`/videos/${encodeURIComponent(id)}`);
   const { data: more } = useApi<Page<Video>>(`/videos/${encodeURIComponent(id)}/related?limit=20`);
+  // Playing a playlist: the address carries its id, and the next video comes from it.
+  const listId = typeof router.query.list === "string" ? router.query.list : null;
+  const list = useApi<PlaylistDetail>(listId ? `/playlists/${encodeURIComponent(listId)}` : null);
+  const listVideos = useApi<LibraryEntry[]>(listId ? `/playlists/${encodeURIComponent(listId)}/videos` : null);
   const commentsRef = useRef<HTMLDivElement>(null);
   const [theater, setTheater] = usePreference("theater", false);
   const userId = user?._id;
@@ -59,6 +64,9 @@ function WatchView({ id }: { id: string }) {
   }
 
   const related = more?.items ?? [];
+  const playlist = list.data && listVideos.data?.some((entry) => entry.videoid._id === id) ? { info: list.data, entries: listVideos.data } : null;
+  const place = playlist ? playlist.entries.findIndex((entry) => entry.videoid._id === id) : -1;
+  const nextInList = playlist && place >= 0 ? playlist.entries[place + 1]?.videoid._id : undefined;
 
   return (
     <div className="mx-auto max-w-[1700px] p-3 md:p-6">
@@ -74,7 +82,8 @@ function WatchView({ id }: { id: string }) {
           ) : (
             <Videopplayer
               video={video}
-              nextVideoId={related[0]?._id}
+              nextVideoId={playlist ? nextInList : related[0]?._id}
+              nextQuery={playlist ? `?list=${playlist.info._id}` : undefined}
               theater={theater}
               onTheater={() => setTheater(!theater)}
               onShowComments={() => commentsRef.current?.scrollIntoView({ behavior: "smooth" })}
@@ -94,6 +103,7 @@ function WatchView({ id }: { id: string }) {
             <Phone className="h-4 w-4" /> Start video call
           </Button>
           <OnlineFriends />
+          {playlist && <PlaylistPanel playlist={playlist.info} entries={playlist.entries} currentId={id} />}
           <RelatedVideos videos={related} />
         </aside>
       </div>
