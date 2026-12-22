@@ -152,11 +152,25 @@ export async function storeImage(videoId, buffer, extension) {
   return `${publicId}${extension}`;
 }
 
+/** Profile pictures and banners are public by nature: stored as ordinary images, kept by their web address. */
+export async function storeProfileImage(ownerId, kind, buffer) {
+  const publicId = `yourtube_${kind}_${ownerId}_${randomUUID().slice(0, 8)}`;
+  const data = await call("/image/upload", { params: { public_id: publicId, type: "upload" }, file: buffer });
+  if (!data.secure_url) throw new Error("Cloudinary did not return an address");
+  return data.secure_url;
+}
+
+/** Deletes a profile image stored by storeProfileImage, given its address. Other addresses are ignored. */
+export async function forgetProfileImage(url) {
+  const name = account() && /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/(?:v\d+\/)?(yourtube_[^.]+)/.exec(url ?? "");
+  if (name) await destroy(name[1], "image", "upload");
+}
+
 /** Deletes a stored file. A failure is logged: it must not keep the video on the website. */
-export async function destroy(publicId, kind = "video") {
+export async function destroy(publicId, kind = "video", type = DELIVERY) {
   if (!account() || !publicId) return;
   try {
-    await call(`/${kind}/destroy`, { params: { public_id: publicId.split(".")[0], type: DELIVERY, invalidate: "true" } });
+    await call(`/${kind}/destroy`, { params: { public_id: publicId.split(".")[0], type, invalidate: "true" } });
   } catch (error) {
     logger.error("Could not delete a file from Cloudinary", { publicId, error: error.message });
   }

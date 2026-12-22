@@ -21,6 +21,8 @@ import * as captions from "../controllers/captions.js";
 import * as subscription from "../controllers/subscription.js";
 import * as community from "../controllers/community.js";
 import * as notification from "../controllers/notification.js";
+import { SOURCES } from "../models/VideoDaily.js";
+import * as creator from "../controllers/analytics.js";
 import * as studio from "../controllers/studio.js";
 import * as uploads from "../controllers/upload.js";
 import { AUDIENCE, LICENSES, STATUS, VISIBILITY } from "../models/Video.js";
@@ -76,6 +78,7 @@ const byUser = validate({ params: z.object({ userId: objectId }) });
 const byPlaylistVideo = validate({ params: z.object({ id: objectId, videoId: objectId }) });
 
 const avatar = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
+const banner = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
 export function createRouter({ config, upload, verifyGoogleToken }) {
   const r = Router();
@@ -86,6 +89,8 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
   r.get("/users/me", requireAuth, user.getMe);
   r.patch("/users/me", requireAuth, validate({ body: profile }), h(user.updateMe));
   r.post("/users/me/avatar", requireAuth, avatar.single("image"), h(user.uploadAvatar));
+  r.post("/users/me/banner", requireAuth, banner.single("image"), h(user.uploadBanner));
+  r.delete("/users/me/banner", requireAuth, h(user.removeBanner));
   r.get("/users/:id", byId, h(user.getPublicProfile));
   r.patch("/users/:id/role", requireAuth, requireRole("admin"), validate({ params: z.object({ id: objectId }), body: z.object({ role: z.enum(["user", "admin"]) }) }), h(user.setRole));
 
@@ -129,7 +134,7 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
     "/videos/:id/watch",
     optionalAuth,
     limiter(240, 60 * 1000),
-    validate({ params: z.object({ id: objectId }), body: z.object({ position: z.number().min(0).max(1e6), watched: z.number().min(0).max(120) }) }),
+    validate({ params: z.object({ id: objectId }), body: z.object({ position: z.number().min(0).max(1e6), watched: z.number().min(0).max(120), source: z.enum(SOURCES).optional() }) }),
     h(video.watch)
   );
   r.get("/videos/:id/captions", optionalAuth, byId, h(captions.listCaptions));
@@ -216,6 +221,17 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
     validate({ params: z.object({ videoId: objectId }), body: z.object({ reason: z.enum(REPORT_REASONS), details: z.string().trim().max(1000).optional() }) }),
     h(report.reportVideo)
   );
+
+  // Creator Studio numbers and comment moderation
+  r.get("/studio/analytics", requireAuth, validate({ query: z.object({ range: z.coerce.number().refine((n) => [7, 28, 90, 365].includes(n), "Choose 7, 28, 90 or 365").default(28), videoId: objectId.optional() }) }), h(creator.analytics));
+  r.get("/studio/activity", requireAuth, validate({ query: z.object({ limit: z.coerce.number().int().min(1).max(30).default(10) }) }), h(creator.activity));
+  r.get(
+    "/studio/comments",
+    requireAuth,
+    validate({ query: z.object({ filter: z.enum(["all", "reported"]).default("all"), q: z.string().trim().max(100).optional(), page: z.coerce.number().int().min(1).max(500).default(1), limit: z.coerce.number().int().min(1).max(50).default(20) }) }),
+    h(creator.comments)
+  );
+  r.post("/studio/comments/:id/dismiss-reports", requireAuth, byId, h(creator.dismissReports));
 
   // Notifications
   const notificationPrefs = z.object({ subscribers: z.boolean(), comments: z.boolean(), replies: z.boolean(), videos: z.boolean(), likes: z.boolean() }).partial();

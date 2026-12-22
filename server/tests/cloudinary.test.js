@@ -30,6 +30,9 @@ async function fakeCloudinary(input, options = {}) {
     const stored = cloud.videos.get(url.pathname.split("/").at(-1));
     return stored ? json(stored) : json({ error: { message: "not found" } }, 404);
   }
+  if (url.pathname.endsWith("/image/upload")) {
+    return json({ secure_url: `https://res.cloudinary.com/demo-cloud/image/upload/v1/${form.public_id}.png` });
+  }
   return json({ result: "ok" });
 }
 
@@ -144,5 +147,34 @@ describe("cloud storage", () => {
     okBody(await owner.post(`/api/videos/${session.videoId}/reprocess`));
     assert.ok(cloud.calls.some((call) => call.path.endsWith("/video/explicit")));
     await until(async () => (await state()) === "ready");
+  });
+});
+
+describe("profile pictures", () => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]);
+  const send = (path) => owner.post(`/api/users/me/${path}`).attach("image", png, { filename: "p.png", contentType: "image/png" });
+
+  test("go to Cloudinary as public images, are kept by address, and the old one is deleted", async () => {
+    cloud.calls.length = 0;
+    const first = okBody(await send("banner")).banner;
+    assert.match(first, /^https:\/\/res\.cloudinary\.com\/demo-cloud\/image\/upload\/v1\/yourtube_banner_[a-f0-9]{24}_[a-f0-9]{8}\.png$/);
+    const upload = cloud.calls.find((c) => c.path.endsWith("/image/upload"));
+    assert.equal(upload.form.type, "upload", "profile pictures are public, unlike videos");
+    assert.ok(upload.form.signature);
+
+    cloud.calls.length = 0;
+    const second = okBody(await send("banner")).banner;
+    assert.notEqual(second, first);
+    const removal = cloud.calls.find((c) => c.path.endsWith("/image/destroy"));
+    assert.match(removal.form.public_id, /^yourtube_banner_/);
+    assert.equal(removal.form.type, "upload");
+
+    cloud.calls.length = 0;
+    assert.equal(okBody(await owner.delete("/api/users/me/banner")).banner, undefined);
+    assert.ok(cloud.calls.some((c) => c.path.endsWith("/image/destroy")));
+
+    const avatar = okBody(await send("avatar")).image;
+    assert.match(avatar, /yourtube_image_/);
+    assert.equal(okBody(await (await import("supertest")).default(app.app).get(`/api/users/${owner.user._id}`)).image, avatar);
   });
 });

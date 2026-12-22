@@ -30,6 +30,7 @@ const id = `check${randomBytes(6).toString("hex")}`;
 const publicId = cloud.videoPublicId(id);
 const clip = path.join(os.tmpdir(), `${id}.mp4`);
 let image;
+let profile;
 try {
   execFileSync("ffmpeg", [
     "-y", "-loglevel", "error",
@@ -89,11 +90,26 @@ try {
   image = await cloud.storeImage(id, png, ".png");
   const custom = cloud.cloudinaryUrls({ media: { publicId, customThumbnail: image }, processing: { state: "ready" } });
   check("custom thumbnail", (await status(custom.thumbnail)) === 200);
+
+  // Profile pictures and banners are public images that can be shown without a signature.
+  profile = await cloud.storeProfileImage(id, "banner", png);
+  check("profile image address", /^https:\/\/res\.cloudinary\.com\//.test(profile), profile.replace(/\/v\d+\/.*/, "/…"));
+  check("profile image shows without a signature", (await status(profile)) === 200);
 } catch (error) {
   check("check ran to the end", false, error.message);
 } finally {
   await cloud.destroy(publicId);
   await cloud.destroy(image, "image");
+  if (profile) {
+    await cloud.forgetProfileImage(profile);
+    // Networks keep copies of pictures for a while after deletion, so give the removal time to spread.
+    let gone = false;
+    for (let attempt = 0; attempt < 12 && !gone; attempt += 1) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 5000));
+      gone = (await status(profile)) === 404;
+    }
+    check("profile image deleted", gone);
+  }
   check("test files deleted", (await cloud.storedVideo(publicId).catch(() => "unknown")) === null);
   fs.rmSync(clip, { force: true });
 }

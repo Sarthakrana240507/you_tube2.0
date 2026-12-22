@@ -24,7 +24,7 @@ test("draft, edit, thumbnail, publish, hide, schedule and delete", async ({ page
   };
 
   await page.goto("/");
-  await page.goto("/studio");
+  await page.goto("/studio/content");
   await page.reload(); // picks up the new channel
   await page.getByRole("button", { name: "New video" }).click();
 
@@ -96,6 +96,6 @@ test("draft, edit, thumbnail, publish, hide, schedule and delete", async ({ page
 
   page.once("dialog", (confirm) => confirm.accept());
   await page.getByRole("button", { name: "Delete video" }).click();
-  await expect(page).toHaveURL(/\/studio$/);
+  await expect(page).toHaveURL(/\/studio\/content$/);
   await expect(page.getByText("No videos yet")).toBeVisible();
 });

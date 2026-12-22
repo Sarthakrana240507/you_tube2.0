@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import History from "../models/history.js";
 import Video from "../models/Video.js";
 import ViewLog from "../models/ViewLog.js";
+import VideoDaily from "../models/VideoDaily.js";
 
 const MAX_CREDIT = 30; // seconds per report
 
@@ -20,7 +21,10 @@ export function viewerKey(req) {
 /** Seconds of watching needed before a view counts: half of a short video, 30 s of a long one. */
 export const viewThreshold = (duration) => Math.max(1, Math.min(30, (duration || 60) / 2));
 
-export async function trackWatch({ video, user, key, position, watched, now = new Date() }) {
+/** The start of the day (UTC) that statistics are grouped by. */
+export const dayOf = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+
+export async function trackWatch({ video, user, key, position, watched, source, now = new Date() }) {
   const { value: log, lastErrorObject } = await ViewLog.findOneAndUpdate(
     { videoid: video._id, viewer: key },
     { $setOnInsert: { lastPingAt: now, watched: 0, counted: false } },
@@ -49,6 +53,18 @@ export async function trackWatch({ video, user, key, position, watched, now = ne
     }
   }
   if (credit > 0) await Video.updateOne({ _id: video._id }, { $inc: { watchSeconds: credit } });
+
+  // The same facts, by day, for the creator's analytics. Only what the checks above allowed.
+  const owner = video.userId ?? video.uploader;
+  if (owner && (counted || credit > 0)) {
+    const increments = { views: counted ? 1 : 0, watchSeconds: credit };
+    if (counted) increments[`sources.${source ?? "direct"}`] = 1;
+    await VideoDaily.updateOne(
+      { videoid: video._id, day: dayOf(now) },
+      { $setOnInsert: { owner }, $inc: increments },
+      { upsert: true }
+    );
+  }
 
   if (user) {
     const place = video.duration ? Math.min(position, video.duration) : position;

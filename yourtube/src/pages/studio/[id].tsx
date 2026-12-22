@@ -3,21 +3,20 @@ import { useRouter } from "next/router";
 import { useState } from "react";
 import { toast } from "sonner";
 import CaptionManager from "@/components/CaptionManager";
-import RequireAuth from "@/components/RequireAuth";
+import AnalyticsView from "@/components/studio/AnalyticsView";
+import StudioPage from "@/components/studio/StudioPage";
 import { ErrorState, Spinner } from "@/components/states";
 import StudioComments from "@/components/StudioComments";
 import { Button } from "@/components/ui/button";
 import VideoEditForm from "@/components/VideoEditForm";
 import { isProcessing, statusLabel } from "@/components/VideoStatus";
 import api, { errorMessage } from "@/lib/axiosinstance";
+import { formatWatchTime } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import { usePolling } from "@/lib/usePolling";
 import { videoTitle } from "@/lib/video";
 import type { StudioVideo } from "@/types";
 
-/** Seconds as "45 s", "12 min" or "3.5 h". */
-const formatWatchTime = (seconds: number) =>
-  seconds < 60 ? `${Math.round(seconds)} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
 
 function Editor({ id }: { id: string }) {
   const router = useRouter();
@@ -58,7 +57,7 @@ function Editor({ id }: { id: string }) {
     act(async () => {
       await api.delete(`/videos/${id}`);
       toast.success("Video deleted");
-      await router.push("/studio");
+      await router.push("/studio/content");
     });
   };
 
@@ -83,7 +82,7 @@ function Editor({ id }: { id: string }) {
           <p className="text-xs text-muted-foreground">Qualities: {video.qualities?.map((q) => `${q}p`).join(", ")}</p>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" asChild><Link href="/studio">All videos</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link href="/studio/content">All videos</Link></Button>
           <Button variant="outline" size="sm" asChild><Link href={`/watch/${video._id}`}>Watch</Link></Button>
           {video.processing?.state === "failed" && (
             <Button size="sm" disabled={busy} onClick={retry}>Try processing again</Button>
@@ -100,6 +99,11 @@ function Editor({ id }: { id: string }) {
           </div>
         ))}
       </dl>
+
+      <section aria-labelledby="performance-heading" className="space-y-3">
+        <h2 id="performance-heading" className="text-lg font-semibold">Performance</h2>
+        <AnalyticsView videoId={video._id} compact />
+      </section>
 
       <VideoEditForm video={video} onSaved={(saved) => setData(() => saved)} />
 
@@ -119,8 +123,8 @@ function Editor({ id }: { id: string }) {
 export default function Page() {
   const { query } = useRouter();
   return (
-    <div className="max-w-3xl p-4 md:p-6">
-      <RequireAuth>{() => (typeof query.id === "string" ? <Editor key={query.id} id={query.id} /> : <Spinner />)}</RequireAuth>
-    </div>
+    <StudioPage title="Video details">
+      {() => (typeof query.id === "string" ? <div className="max-w-3xl"><Editor key={query.id} id={query.id} /></div> : <Spinner />)}
+    </StudioPage>
   );
 }

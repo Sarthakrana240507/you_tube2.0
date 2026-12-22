@@ -127,7 +127,7 @@ test("controls, shortcuts, subtitles, subscriptions, honest view counting, resum
   await page.context().clearCookies();
   await signIn(page, "pia@example.com", "Pia");
   await page.goto(`/studio/${made._id}`);
-  await expect(page.getByText("Watch time").locator("xpath=following-sibling::dd")).not.toHaveText("0 s");
+  await expect(page.getByText("Watch time").locator("xpath=following-sibling::dd").first()).not.toHaveText("0 s");
 
   // A broken stream shows a message and can be retried.
   await page.context().clearCookies();

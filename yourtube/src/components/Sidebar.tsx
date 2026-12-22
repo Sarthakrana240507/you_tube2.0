@@ -29,7 +29,7 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }: Props) {
     ...(user?.channelname
       ? [
           { href: `/channel/${user._id}`, label: "Your channel", icon: User },
-          { href: "/studio", label: "Your videos", icon: Clapperboard },
+          { href: "/studio", label: "Creator Studio", icon: Clapperboard },
         ]
       : []),
     { href: "/premium", label: "Premium", icon: Youtube },

@@ -8,7 +8,9 @@ export default function ChannelHeader({ channel, action }: { channel: Channel; a
   const name = channel.channelname || channel.name || "Channel";
   return (
     <div>
-      <div className="h-24 bg-gradient-to-r from-blue-500 to-purple-600 sm:h-40 lg:h-52" />
+      <div className="h-24 overflow-hidden bg-gradient-to-r from-blue-500 to-purple-600 sm:h-40 lg:h-52">
+        {channel.banner && <img src={assetUrl(channel.banner)} alt="" className="h-full w-full object-cover" />}
+      </div>
       <div className="flex flex-col items-start gap-4 px-4 py-5 md:flex-row md:gap-6">
         <Avatar className="h-20 w-20 md:h-28 md:w-28">
           <AvatarImage src={assetUrl(channel.image)} alt="" />
@@ -21,6 +23,7 @@ export default function ChannelHeader({ channel, action }: { channel: Channel; a
           <p className="text-sm text-muted-foreground">
             {channel.username && `@${channel.username} • `}
             {channel.subscriberCount ?? 0} {channel.subscriberCount === 1 ? "subscriber" : "subscribers"}
+            {channel.videoCount !== undefined && ` • ${channel.videoCount} ${channel.videoCount === 1 ? "video" : "videos"}`}
           </p>
           {channel.description && (
             <p className="line-clamp-2 max-w-2xl text-sm text-muted-foreground">{channel.description}</p>

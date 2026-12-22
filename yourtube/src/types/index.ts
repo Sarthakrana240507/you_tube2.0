@@ -14,6 +14,7 @@ export interface User {
   socialLinks?: SocialLinks;
   channelname?: string;
   description?: string;
+  banner?: string;
   joinedon?: string;
   isPremium?: boolean;
   plan?: "Free" | "Bronze" | "Silver" | "Gold";
@@ -23,8 +24,14 @@ export interface User {
 
 export type Channel = Pick<
   User,
-  "_id" | "name" | "username" | "channelname" | "description" | "image" | "joinedon" | "subscriberCount" | "socialLinks" | "verified"
->;
+  "_id" | "name" | "username" | "channelname" | "description" | "image" | "banner" | "joinedon" | "subscriberCount" | "socialLinks" | "verified"
+> & {
+  /** Listed videos and how often they were watched. Only on the channel page. */
+  videoCount?: number;
+  totalViews?: number;
+  /** Which tabs have something to show. */
+  tabs?: Record<"videos" | "shorts" | "live" | "playlists" | "community", boolean>;
+};
 
 export interface Video {
   _id: string;
@@ -162,4 +169,67 @@ export interface Playlist {
   count: number;
   /** Whether it holds the video that was asked about. */
   contains: boolean;
+}
+
+export interface AnalyticsDay {
+  date: string;
+  views: number;
+  watchSeconds: number;
+  newSubscribers: number;
+  likes: number;
+  comments: number;
+}
+
+export interface Analytics {
+  range: number;
+  from: string;
+  to: string;
+  days: AnalyticsDay[];
+  totals: {
+    views: number;
+    watchSeconds: number;
+    averageViewDuration: number;
+    newSubscribers: number;
+    likes: number;
+    dislikes: number;
+    comments: number;
+    likesPer100Views: number | null;
+  };
+  previous: { views: number; watchSeconds: number; newSubscribers: number; likes: number; comments: number };
+  sources: Record<string, number>;
+  topVideos: (Video & { periodViews: number; periodWatchSeconds: number })[];
+  recordedSince: string | null;
+  /** The channel in total. Absent for a single video. */
+  channel?: {
+    all: number;
+    views: number;
+    watchSeconds: number;
+    likes: number;
+    published: number;
+    draft: number;
+    scheduled: number;
+    private: number;
+    unlisted: number;
+    subscribers: number;
+  };
+}
+
+export interface ActivityItem {
+  type: "subscriber" | "like" | "comment" | "reply";
+  at: string;
+  actor: { _id: string; name?: string; image?: string } | null;
+  video?: { _id: string; title?: string } | null;
+  text?: string;
+}
+
+export interface ChannelComment {
+  _id: string;
+  text: string;
+  createdAt: string;
+  likes: number;
+  replyCount: number;
+  parentId?: string | null;
+  userId: { _id: string; name?: string; channelname?: string; image?: string } | null;
+  video: { _id: string; title?: string } | null;
+  reports: { count: number; reasons: string[] };
 }

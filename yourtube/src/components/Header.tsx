@@ -49,7 +49,7 @@ function SearchForm({ initial, className, autoFocus, onDone }: { initial: string
   );
 }
 
-export default function Header({ onMenu }: { onMenu: () => void }) {
+export default function Header({ onMenu }: { onMenu?: () => void }) {
   const { user, ready, logout } = useAuth();
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -70,9 +70,11 @@ export default function Header({ onMenu }: { onMenu: () => void }) {
       ) : (
         <>
           <div className="flex items-center gap-1 sm:gap-3">
-            <Button variant="ghost" size="icon" aria-label="Toggle menu" onClick={onMenu}>
-              <Menu className="h-6 w-6" />
-            </Button>
+            {onMenu && (
+              <Button variant="ghost" size="icon" aria-label="Toggle menu" onClick={onMenu}>
+                <Menu className="h-6 w-6" />
+              </Button>
+            )}
             <Link href="/" className="flex items-center gap-1">
               <span className="rounded bg-red-600 p-1">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="white" aria-hidden="true">

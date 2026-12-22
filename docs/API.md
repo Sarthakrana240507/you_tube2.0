@@ -46,7 +46,12 @@ are on, it is `{"otpRequired": true, "challenge": "<id>"}` instead.
 | GET `/users/me` | user | – | own account |
 | PATCH `/users/me` | user | any of `name, username, channelname, description, socialLinks` | own account |
 | POST `/users/me/avatar` | user | multipart `image` (JPEG, PNG, WebP ≤ 2 MB) | own account |
-| GET `/users/:id` | – | – | public channel profile |
+| POST `/users/me/banner` | user | multipart `image` (JPEG, PNG, WebP ≤ 5 MB) | own account with `banner` |
+| DELETE `/users/me/banner` | user | – | own account without a banner |
+| GET `/users/:id` | – | – | public channel profile with `banner`, `videoCount`, `totalViews` (listed videos) and `tabs` (`videos, shorts, live, playlists, community`: whether each has content) |
+
+Pictures are stored on Cloudinary as public images when `CLOUDINARY_URL` is set (the address is saved), otherwise on this
+server's disk under `/uploads`.
 | PATCH `/users/:id/role` | admin | `role` | `{"_id":"...","role":"admin"}` |
 
 ## Videos
@@ -132,6 +137,19 @@ future when scheduled), `audience` (`everyone, kids, adult`), `language`, `licen
 `commentsEnabled`.
 
 `PATCH /users/:id/verified` (admin, `{"verified":true}`) sets a channel's verification mark.
+
+## Creator Studio numbers and moderation (signed-in user; about your own channel)
+
+| Method and path | Data returned |
+|---|---|
+| GET `/studio/analytics?range=7\|28\|90\|365&videoId?` | `days` (one entry per day: `views, watchSeconds, newSubscribers, likes, comments`), `totals` (including `averageViewDuration` and `likesPer100Views`), `previous` (the period before, for comparison), `sources` (views by where they came from), `topVideos`, `recordedSince`, and `channel` (totals, absent for one video). 404 for a video that is not yours |
+| GET `/studio/activity?limit` | newest subscribers, likes and comments on your videos, mixed |
+| GET `/studio/comments?filter=all\|reported&q&page&limit` | `{items, page, hasMore}`: comments on your videos with `video`, author and `reports: {count, reasons}` |
+| POST `/studio/comments/:id/dismiss-reports` | `{"dismissed":2}`: keeps the comment and closes its open reports. Deleting a comment closes them too |
+
+Views and watch time are recorded by `POST /videos/:id/watch` (which accepts `source`: `home, search, subscriptions, related, channel,
+library, external, direct`) into daily records, only after the server's checks. Subscribers, likes, dislikes and comments are counted from
+their own records by date (a subscriber who left, or a like that was taken back, is no longer counted).
 
 ## Comments
 

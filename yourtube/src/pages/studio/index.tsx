@@ -1,102 +1,118 @@
-import { Clapperboard, Pencil, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { toast } from "sonner";
-import CommunitySettings from "@/components/CommunitySettings";
-import RequireAuth from "@/components/RequireAuth";
-import { EmptyState, ErrorState, Spinner } from "@/components/states";
+import { Upload } from "lucide-react";
+import Chart from "@/components/studio/Chart";
+import StatCard from "@/components/studio/StatCard";
+import StudioPage from "@/components/studio/StudioPage";
+import { ErrorState, Spinner } from "@/components/states";
 import { Button } from "@/components/ui/button";
-import VideoUploader from "@/components/VideoUploader";
-import { isProcessing, statusLabel, StudioThumbnail } from "@/components/VideoStatus";
-import api, { errorMessage } from "@/lib/axiosinstance";
+import { compact, formatWatchTime } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
-import { usePolling } from "@/lib/usePolling";
-import { videoTitle } from "@/lib/video";
-import type { StudioVideo, User } from "@/types";
+import { timeAgo, videoTitle } from "@/lib/video";
+import type { ActivityItem, Analytics, ChannelComment, Page } from "@/types";
 
-function Studio({ user }: { user: User }) {
-  const { data, error, loading, reload, setData } = useApi<StudioVideo[]>("/studio/videos");
-  const [uploading, setUploading] = useState(false);
+const describe = (item: ActivityItem) => {
+  const who = item.actor?.name || "Someone";
+  const video = item.video?.title ? `“${item.video.title}”` : "a video";
+  if (item.type === "subscriber") return `${who} subscribed`;
+  if (item.type === "like") return `${who} liked ${video}`;
+  return `${who} ${item.type === "reply" ? "replied on" : "commented on"} ${video}`;
+};
 
-  const refresh = () => {
-    api
-      .get<StudioVideo[]>("/studio/videos")
-      .then(({ data: fresh }) => setData(() => fresh))
-      .catch((err) => console.warn("Could not refresh:", errorMessage(err)));
-  };
-  usePolling(Boolean(data?.some(isProcessing)), refresh);
+function Dashboard() {
+  const stats = useApi<Analytics>("/studio/analytics?range=28");
+  const comments = useApi<Page<ChannelComment>>("/studio/comments?limit=5");
+  const activity = useApi<ActivityItem[]>("/studio/activity?limit=8");
 
-  const remove = async (video: StudioVideo) => {
-    if (!window.confirm(`Delete "${videoTitle(video)}" for good? Its comments and files are removed too.`)) return;
-    try {
-      await api.delete(`/videos/${video._id}`);
-      setData((list) => list.filter((v) => v._id !== video._id));
-      toast.success("Video deleted");
-    } catch (err) {
-      toast.error(errorMessage(err));
-    }
-  };
-
-  if (!user.channelname) {
-    return <EmptyState icon={Clapperboard} title="Create a channel first" text="Use the camera button at the top of the page." />;
-  }
-  if (loading) return <Spinner />;
-  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (stats.loading) return <Spinner />;
+  if (stats.error || !stats.data) return <ErrorState message={stats.error ?? "Numbers unavailable"} onRetry={stats.reload} />;
+  const { totals, previous, channel, days, topVideos } = stats.data;
+  const best = topVideos[0];
 
   return (
-    <div className="space-y-4">
-      {uploading ? (
-        <VideoUploader
-          onUploaded={() => {
-            setUploading(false);
-            refresh();
-          }}
-        />
-      ) : (
-        <Button onClick={() => setUploading(true)}>
-          <Upload className="h-4 w-4" /> New video
-        </Button>
-      )}
-      <CommunitySettings />
-      {!data?.length ? (
-        <EmptyState icon={Clapperboard} title="No videos yet" text="Upload your first video." />
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {data.map((video) => (
-            <li key={video._id} className="flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap">
-              <StudioThumbnail video={video} className="w-32 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <h2 className="line-clamp-2 text-sm font-medium">
-                  <Link href={`/studio/${video._id}`}>{videoTitle(video)}</Link>
-                </h2>
-                <p className={`text-xs ${video.processing?.state === "failed" ? "text-red-500" : "text-muted-foreground"}`}>{statusLabel(video)}</p>
-                <p className="text-xs text-muted-foreground">
-                  {video.views ?? 0} views • {video.Like ?? 0} likes • {video.commentCount} comments
-                </p>
-              </div>
-              <div className="flex gap-1">
-                <Button variant="ghost" size="icon" aria-label={`Edit ${videoTitle(video)}`} asChild>
-                  <Link href={`/studio/${video._id}`}>
-                    <Pencil className="h-4 w-4" />
-                  </Link>
-                </Button>
-                <Button variant="ghost" size="icon" aria-label={`Delete ${videoTitle(video)}`} onClick={() => remove(video)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="space-y-8">
+      <div className="flex flex-wrap gap-2">
+        <Button asChild><Link href="/studio/content?new=1"><Upload className="h-4 w-4" /> Upload video</Link></Button>
+        <Button variant="outline" asChild><Link href="/studio/analytics">See all analytics</Link></Button>
+      </div>
+
+      <section aria-labelledby="channel-heading" className="space-y-3">
+        <h2 id="channel-heading" className="font-semibold">Your channel</h2>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Subscribers" value={compact(channel?.subscribers ?? 0)} />
+          <StatCard label="Published videos" value={String(channel?.published ?? 0)} note={channel && channel.all > channel.published ? `${channel.all} in total` : undefined} />
+          <StatCard label="Total views" value={compact(channel?.views ?? 0)} />
+          <StatCard label="Total watch time" value={formatWatchTime(channel?.watchSeconds ?? 0)} />
+        </dl>
+      </section>
+
+      <section aria-labelledby="recent-heading" className="space-y-3">
+        <h2 id="recent-heading" className="font-semibold">Last 28 days</h2>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Views" value={totals.views.toLocaleString()} now={totals.views} before={previous.views} />
+          <StatCard label="Watch time" value={formatWatchTime(totals.watchSeconds)} now={totals.watchSeconds} before={previous.watchSeconds} />
+          <StatCard label="New subscribers" value={totals.newSubscribers.toLocaleString()} now={totals.newSubscribers} before={previous.newSubscribers} />
+          <StatCard label="Average view duration" value={totals.averageViewDuration ? formatWatchTime(totals.averageViewDuration) : "–"} />
+        </dl>
+        <div className="rounded-lg border p-4">
+          <Chart title="Views per day" points={days.map((d) => ({ label: d.date, value: d.views }))} />
+        </div>
+        {best && (
+          <p className="text-sm text-muted-foreground">
+            Most watched: <Link href={`/studio/${best._id}`} className="font-medium text-foreground hover:underline">{videoTitle(best)}</Link> with {best.periodViews.toLocaleString()} {best.periodViews === 1 ? "view" : "views"}.
+          </p>
+        )}
+        {stats.data.recordedSince === null && totals.views === 0 && (
+          <p className="text-sm text-muted-foreground">No views have been recorded yet. They appear here as people watch your videos.</p>
+        )}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="comments-heading" className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 id="comments-heading" className="font-semibold">Latest comments</h2>
+            <Link href="/studio/comments" className="text-sm text-blue-500 hover:underline">Manage</Link>
+          </div>
+          {comments.loading ? (
+            <Spinner />
+          ) : !comments.data?.items.length ? (
+            <p className="text-sm text-muted-foreground">No comments yet.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {comments.data.items.map((c) => (
+                <li key={c._id} className="p-3 text-sm">
+                  <p className="text-xs text-muted-foreground">
+                    {c.userId?.name || c.userId?.channelname || "Deleted user"} on{" "}
+                    {c.video ? <Link href={`/watch/${c.video._id}`} className="hover:underline">{c.video.title}</Link> : "a video"} • {timeAgo(c.createdAt)}
+                  </p>
+                  <p className="line-clamp-2 break-words">{c.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="activity-heading" className="space-y-2">
+          <h2 id="activity-heading" className="font-semibold">Recent activity</h2>
+          {activity.loading ? (
+            <Spinner />
+          ) : !activity.data?.length ? (
+            <p className="text-sm text-muted-foreground">Nothing yet. New subscribers, likes and comments show up here.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {activity.data.map((item, i) => (
+                <li key={`${item.type}-${item.at}-${i}`} className="flex justify-between gap-3 p-3 text-sm">
+                  <span className="min-w-0 break-words">{describe(item)}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(item.at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
 
 export default function Page() {
-  return (
-    <div className="max-w-5xl p-4 md:p-6">
-      <h1 className="mb-6 text-2xl font-bold">Your videos</h1>
-      <RequireAuth>{(user) => <Studio user={user} />}</RequireAuth>
-    </div>
-  );
+  return <StudioPage title="Channel dashboard">{() => <Dashboard />}</StudioPage>;
 }

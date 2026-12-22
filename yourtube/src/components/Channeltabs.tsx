@@ -1,27 +1,33 @@
 import { cn } from "@/lib/utils";
 
-export const channelTabs = [
-  { id: "videos", label: "Videos" },
-  { id: "about", label: "About" },
-] as const;
+export type ChannelTab = "home" | "videos" | "shorts" | "live" | "playlists" | "community" | "about";
 
-export type ChannelTab = (typeof channelTabs)[number]["id"];
+const LABELS: Record<ChannelTab, string> = {
+  home: "Home",
+  videos: "Videos",
+  shorts: "Shorts",
+  live: "Live",
+  playlists: "Playlists",
+  community: "Community",
+  about: "About",
+};
 
-export default function Channeltabs({ active, onChange }: { active: ChannelTab; onChange: (tab: ChannelTab) => void }) {
+/** The tabs that have something to show: Home and About always, the others when the channel has that content. */
+export const availableTabs = (has?: Partial<Record<ChannelTab, boolean>>): ChannelTab[] =>
+  (["home", "videos", "shorts", "live", "playlists", "community", "about"] as const).filter((tab) => tab === "home" || tab === "about" || has?.[tab]);
+
+export default function Channeltabs({ tabs, active, onChange }: { tabs: ChannelTab[]; active: ChannelTab; onChange: (tab: ChannelTab) => void }) {
   return (
-    <div role="tablist" className="flex gap-8 overflow-x-auto border-b px-4">
-      {channelTabs.map((tab) => (
+    <div role="tablist" aria-label="Channel" className="flex gap-8 overflow-x-auto border-b px-4">
+      {tabs.map((tab) => (
         <button
-          key={tab.id}
+          key={tab}
           role="tab"
-          aria-selected={active === tab.id}
-          onClick={() => onChange(tab.id)}
-          className={cn(
-            "border-b-2 py-3 text-sm font-medium",
-            active === tab.id ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
+          aria-selected={active === tab}
+          onClick={() => onChange(tab)}
+          className={cn("border-b-2 py-3 text-sm font-medium", active === tab ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
         >
-          {tab.label}
+          {LABELS[tab]}
         </button>
       ))}
     </div>

@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema(
     // Channel
     channelname: String,
     description: String,
+    // A wide picture shown above the channel page: a web address, from Cloudinary or this server.
+    banner: String,
     // Set by an administrator; shows the verification mark.
     verified: { type: Boolean, default: false },
     subscriberCount: { type: Number, default: 0, min: 0 },

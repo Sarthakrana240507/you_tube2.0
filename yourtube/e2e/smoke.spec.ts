@@ -59,7 +59,7 @@ test("create channel, upload, watch, react, save, comment, search, download, upg
   await expect(page.getByRole("status")).toHaveText("Public", { timeout: 60_000 });
   await expect(page.getByText(/^Qualities: /)).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Your channel" }).click();
+  await page.getByRole("navigation", { name: "Creator Studio" }).getByRole("link", { name: "Your channel" }).click();
   await expect(page.getByRole("link", { name: "My first tutorial", exact: true }).last()).toBeVisible();
   await page.getByRole("tab", { name: "About" }).click();
   await expect(page.getByText("No description yet.")).toBeVisible();

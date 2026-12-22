@@ -4,16 +4,19 @@ import { randomUUID } from "node:crypto";
 import users from "../models/Auth.js";
 import Video from "../models/Video.js";
 import { getConfig } from "../config/env.js";
+import { cloudEnabled, forgetProfileImage, storeProfileImage } from "../services/cloudinary.js";
+import { channelFacts } from "../services/channel.js";
 import { PUBLIC_FIELDS, toAccount } from "../services/users.js";
 import { ApiError, ok } from "../utils/http.js";
 import { imageExtension } from "../utils/images.js";
+import { logger } from "../utils/logger.js";
 
 export const getMe = (req, res) => ok(res, toAccount(req.user));
 
 export const getPublicProfile = async (req, res) => {
   const user = await users.findOne({ _id: req.valid.params.id, status: "active" }).select(PUBLIC_FIELDS).lean();
   if (!user) throw new ApiError(404, "Channel not found");
-  return ok(res, user);
+  return ok(res, { ...user, ...(await channelFacts(user, req.user)) });
 };
 
 export const updateMe = async (req, res) => {
@@ -29,21 +32,50 @@ export const updateMe = async (req, res) => {
   return ok(res, toAccount(req.user));
 };
 
-export const uploadAvatar = async (req, res) => {
+/** Where a picture goes: Cloudinary when it is set up (it survives redeploys), this server's disk otherwise. */
+async function saveImage(req, field, folder) {
   const extension = req.file && imageExtension(req.file.buffer);
   if (!extension) throw new ApiError(415, "Please upload a JPEG, PNG or WebP image");
 
-  const folder = path.join(getConfig().uploadDir, "avatars");
-  await fs.mkdir(folder, { recursive: true });
-  const file = `${randomUUID()}${extension}`;
-  await fs.writeFile(path.join(folder, file), req.file.buffer);
-
-  const previous = req.user.image;
-  req.user.image = `/uploads/avatars/${file}`;
-  await req.user.save();
-  if (previous?.startsWith("/uploads/avatars/")) {
-    await fs.rm(path.join(folder, path.basename(previous)), { force: true });
+  let address;
+  if (cloudEnabled()) {
+    try {
+      address = await storeProfileImage(req.user._id, field, req.file.buffer);
+    } catch (error) {
+      logger.error("Could not store a profile image", { error: error.message });
+      throw new ApiError(503, "Image storage is not available right now");
+    }
+  } else {
+    const directory = path.join(getConfig().uploadDir, folder);
+    await fs.mkdir(directory, { recursive: true });
+    const file = `${randomUUID()}${extension}`;
+    await fs.writeFile(path.join(directory, file), req.file.buffer);
+    address = `/uploads/${folder}/${file}`;
   }
+
+  const previous = req.user[field];
+  req.user[field] = address;
+  await req.user.save();
+  await dropImage(previous, folder);
+  return toAccount(req.user);
+}
+
+async function dropImage(address, folder) {
+  if (address?.startsWith(`/uploads/${folder}/`)) {
+    await fs.rm(path.join(getConfig().uploadDir, folder, path.basename(address)), { force: true });
+  } else {
+    await forgetProfileImage(address);
+  }
+}
+
+export const uploadAvatar = async (req, res) => ok(res, await saveImage(req, "image", "avatars"));
+export const uploadBanner = async (req, res) => ok(res, await saveImage(req, "banner", "banners"));
+
+export const removeBanner = async (req, res) => {
+  const previous = req.user.banner;
+  req.user.banner = undefined;
+  await req.user.save();
+  await dropImage(previous, "banners");
   return ok(res, toAccount(req.user));
 };
 

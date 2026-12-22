@@ -9,6 +9,7 @@ erDiagram
   users ||--o{ videos : uploads
   users ||--o{ comments : writes
   users ||--o{ notifications : receives
+  videos ||--o{ videodailies : "measured by day"
   users ||--o{ channelblocks : hides
   videos ||--o{ comments : has
   users ||--o{ likes : gives
@@ -35,12 +36,13 @@ erDiagram
 
 | Collection | Important fields | Indexes |
 |---|---|---|
-| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, socialLinks, commentsOnByDefault, notificationPrefs, subscriberCount, verified, downloads, plan | unique `email`; unique `username` |
+| `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, banner, socialLinks, commentsOnByDefault, notificationPrefs, subscriberCount, verified, downloads, plan | unique `email`; unique `username` |
 | `sessions` | user, tokenHash, previousHash, userAgent, expiresAt | `user`; expiry (auto delete) |
 | `authtokens` | user, type (verify, reset, otp), hash, attempts, expiresAt | `user+type`, `hash`; expiry |
 | `videos` | videotitle, description, category, tags, duration, visibility, status, publishAt, publishedAt, audience, language, license, commentsEnabled, notifiedAt (set when subscribers were told), media (where the files are), processing (state, progress, error, attempts), uploader, videochanel, views, watchSeconds, Like, Dislike | `createdAt`; `uploader+createdAt`; `userId+createdAt`; `category+createdAt`; `processing.state` |
 | `captions` | videoid, language, label, content (WebVTT) | `videoid+createdAt` |
 | `subscriptions` | subscriber, channel | unique `subscriber+channel`; `channel` |
+| `videodailies` | videoid, owner, day (UTC), views, watchSeconds, sources (views by origin) | unique `videoid+day`; `owner+day` |
 | `viewlogs` | videoid, viewer, watched, lastPingAt, counted | unique `videoid+viewer`; expires 24 hours after creation |
 | `uploadsessions` | owner, videoid, provider, extension, size, received, expiresAt | `owner`; `expiresAt` |
 | `playlists` | owner, title | `owner+updatedAt` |

@@ -40,8 +40,8 @@ export const listRelated = async (req, res) => {
 /** The browser's report of what it played. See services/watch.js for how it is checked. */
 export const watch = async (req, res) => {
   const video = await findViewable(req.valid.params.id, req.user, "duration");
-  const { position, watched } = req.valid.body;
-  return ok(res, await trackWatch({ video, user: req.user, key: viewerKey(req), position, watched }));
+  const { position, watched, source } = req.valid.body;
+  return ok(res, await trackWatch({ video, user: req.user, key: viewerKey(req), position, watched, source }));
 };
 
 export const addExternalVideo = async (req, res) => {

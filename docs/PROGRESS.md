@@ -10,7 +10,8 @@
 | 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
 | 4 – Player and watch page | **Complete**, deployed and confirmed by the owner on the live site |
 | 5 – Interactions and social | **Complete**, deployed and confirmed by the owner on the live site |
-| 6–15 | Not started. **Next after Phase 5: Phase 6 – channels and Creator Studio** |
+| 6 – Channels and Creator Studio | **In progress**: built and tested, waiting for the owner's check on the live site |
+| 7–15 | Not started. **Next after Phase 6: Phase 7 – playlists and library** |
 
 ## Phase 0 – what was done
 
@@ -217,6 +218,34 @@ notification → preferences flow with two signed-in people.
 **Not tested:** the phone's native share menu and the e-mail/social links (they open other apps and sites);
 notifications between two real devices on the live site (needs two accounts).
 
+## Phase 6 – what was done
+
+- Channel page: banner, picture, name, @handle, description, subscriber and video counts, links, Subscribe. Tabs Home
+  (latest and popular videos), Videos and About; Shorts, Live, Playlists and Community stay hidden until a later phase gives
+  channels that content (`services/channel.js` decides, the page follows).
+- Creator Studio with its own menu and pages: Dashboard, Content (filters and search), Analytics, Community, Customization.
+  The Studio replaces the earlier single "Your videos" page; the video edit page gained a Performance chart.
+- Analytics are real: the server now records views and watch time per video and day (`videodailies`) at the moment its
+  watch checks accept them, with where the view came from (home, search, subscriptions, suggested, channel page, library,
+  other website, direct). Subscribers, likes, dislikes and comments are counted from their records by date. Nothing is
+  estimated; days before Phase 6 show 0 views because nothing was kept for them (the page says so).
+- Comment moderation in Studio: every comment on your videos with search, reported comments (keep and dismiss, or delete),
+  hide a person, recent interactions, and the Phase 5 comment settings.
+- Customization: channel name, handle, description, links, profile picture, banner. Pictures are stored on Cloudinary
+  (public images) when it is configured, so they now survive redeploys of the API; otherwise on the server's disk.
+
+**Database:** new `videodailies`; new `users.banner`.
+**API:** new routes in `docs/API.md` (banner, `/studio/analytics`, `/studio/activity`, `/studio/comments`); `GET /users/:id` adds
+`banner`, `videoCount`, `totalViews`, `tabs`; `POST /videos/:id/watch` accepts an optional `source`.
+
+**Tests:** 130 backend and 18 browser tests passed; type check, lint and production build passed; `npm run check:cloudinary`
+passed against the real Cloudinary account, including uploading, showing and deleting a profile image. The backend tests record watch
+events on chosen days and check every figure (days, totals, comparison period, sources, top videos, one video, other people's videos,
+subscribers, likes, comments, activity, moderation). The browser test uses real uploads and reports to check the channel page,
+dashboard, analytics, content filters, community tabs and customization.
+
+**Not tested:** how the charts look on very old browsers; very large channels (the Studio video list shows up to 200 videos).
+
 ## Not verified (needs you)
 
 1. Razorpay checkout (no keys) and a video call between two real devices.
@@ -225,7 +254,7 @@ notifications between two real devices on the live site (needs two accounts).
 
 - A notification's text is built when it is shown, so it follows later edits to a comment's text or a video's title.
 - Comment reports are saved but there is no screen to review them until Phase 12.
-- Profile pictures are on the server's disk and are lost on redeploy. Old video files stay public by address.
+- Profile pictures uploaded before Phase 6 are on the server's disk and are lost on redeploy; upload them again to keep them on Cloudinary. Old video files stay public by address.
 - No admin dashboard (Phase 12). Views from before Phase 4 were counted on every page load and are kept as they were.
 - Payment confirmation has no webhook or transaction record (Phase 13).
 - No security headers yet (Phase 14).

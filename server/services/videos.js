@@ -14,6 +14,7 @@ import UploadSession from "../models/UploadSession.js";
 import Video from "../models/Video.js";
 import Notification from "../models/Notification.js";
 import ViewLog from "../models/ViewLog.js";
+import VideoDaily from "../models/VideoDaily.js";
 import CommentReport from "../models/CommentReport.js";
 import WatchLater from "../models/watchlater.js";
 import { destroy } from "./cloudinary.js";
@@ -27,7 +28,7 @@ export async function deleteVideo(video) {
   await Promise.all([
     Comment.deleteMany({ videoId: id }),
     Notification.deleteMany({ video: id }),
-    ...[Like, Dislike, WatchLater, History, PlaylistItem, Report, CommentReport, UploadSession, Caption, ViewLog].map((Model) => Model.deleteMany({ videoid: id })),
+    ...[Like, Dislike, WatchLater, History, PlaylistItem, Report, CommentReport, UploadSession, Caption, ViewLog, VideoDaily].map((Model) => Model.deleteMany({ videoid: id })),
     users.updateMany({ downloads: id }, { $pull: { downloads: id } }),
   ]);
   await Video.deleteOne({ _id: id });

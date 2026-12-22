@@ -116,7 +116,8 @@ test("comments, replies, sorting, pinning, reporting, hiding, and sharing", asyn
   await actions(page, "Dan says hello").click();
   await page.getByRole("menuitem", { name: "Hide user from channel" }).click();
   await expect(page.getByText("Dan says hello")).toHaveCount(0);
-  await page.goto("/studio");
+  await page.goto("/studio/comments");
+  await page.getByRole("tab", { name: "Settings" }).click();
   await expect(page.getByRole("button", { name: "Unhide Dan" })).toBeVisible();
 
   await dan.page.reload();

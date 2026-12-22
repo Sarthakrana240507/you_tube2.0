@@ -35,9 +35,20 @@ stored on this site), playlists, share, publication date, views, tags and descri
 long one), once per viewer per day. Opening, reloading or replaying a video adds nothing, and the server
 credits no more watching time than has really passed. Creators see watch time in their video page.
 
-**Managing videos** – a "Your videos" page to edit title, description, category, tags, audience, language and
-licence; upload subtitle files (.vtt or .srt); publish, keep as draft or schedule; make public, unlisted or private; replace the thumbnail; turn
-comments off; follow processing and retry a failure; see views, likes and comments; remove comments; delete.
+**Channel page** – banner, profile picture, name, @handle, description, subscriber and video counts, Subscribe, links,
+and tabs: Home (latest and popular videos), Videos, About. The Shorts, Live, Playlists and Community tabs appear when a
+channel has that content (those features arrive in later phases).
+
+**Creator Studio** – its own menu: **Dashboard** (subscribers, published videos, views and watch time, a views chart for
+the last 28 days, latest comments, recent activity), **Content** (all videos with Drafts, Published, Scheduled, Private
+and Unlisted filters and search; edit title, description, category, tags, audience, language and licence; subtitles;
+publish, schedule, visibility, thumbnail, comments on or off; processing status and retry; delete), **Analytics** (views,
+watch time, new subscribers, likes and comments over 7, 28, 90 or 365 days with the period before for comparison;
+average view duration; top videos; traffic sources; the same numbers for a single video on its page),
+**Community** (all comments with search, reported comments to keep or delete, hide a person, recent subscribers, likes and
+comments, comment settings) and **Customization** (name, handle, description, links, profile picture and banner).
+Every number is a sum over records kept in the database: views and watch time per video and day, subscriptions,
+likes and comments with their dates. Views and watch time are recorded from Phase 6 on, so days before then show 0.
 
 **Discovery** – home feeds (For you, Trending, Popular, Recently uploaded), 15 categories, Explore page,
 Recently watched, related videos, infinite scrolling, and a menu on each video (Watch later, playlist,
@@ -63,8 +74,7 @@ subscribe to. Mark one or all as read, delete, and switch each kind off. Schedul
 
 **Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
 
-**Not built yet:** automatically generated subtitles, a Creator Studio
-dashboard with analytics over time, Shorts, live streaming, admin dashboard (reports are saved but there is no
+**Not built yet:** automatically generated subtitles, Shorts, live streaming, admin dashboard (reports are saved but there is no
 screen to review them).
 
 ## Technology
@@ -199,7 +209,7 @@ Other commands (in `server/`): `npm run make:admin -- you@example.com`,
 1. **Register** (Sign in → Create account), then open the link in the e-mail. Or use **Sign in with Google**.
 2. **Browse** on the home page: pick a chip such as Trending or Music, open **Explore**, or use the search
    box. The three dots on a video save it, add it to a playlist, share it or report it.
-3. **Create a channel** with the camera button at the top. Open **Your videos** in the side menu (or your
+3. **Create a channel** with the camera button at the top. Open **Creator Studio** in the side menu (or your
    channel page) and drop in a video. It is listed for others once processing has finished; on the video's
    page you can change its details, visibility and thumbnail.
 4. **Watch:** tap the middle to play or pause; double tap a side to skip 10 s; triple tap the middle for the

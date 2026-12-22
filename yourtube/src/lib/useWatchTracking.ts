@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import api, { errorMessage } from "./axiosinstance";
+import { watchSource } from "./navigation";
 
 const REPORT_EVERY = 10_000;
 
@@ -16,13 +17,15 @@ export function useWatchTracking(videoId: string, player: RefObject<HTMLVideoEle
     let pending = 0; // seconds of real time watched since the last report
     let last = element.currentTime;
     let started = false;
+    // Where this viewer came from, asked once: it is the page that led here, not the one they move to next.
+    const source = watchSource();
 
     const send = () => {
       if (!started) return;
       const watched = Math.min(pending, 120);
       pending = 0;
       const position = element.ended ? 0 : element.currentTime;
-      api.post(`/videos/${videoId}/watch`, { position, watched }).catch((error) => console.warn("Watch time not saved:", errorMessage(error)));
+      api.post(`/videos/${videoId}/watch`, { position, watched, source }).catch((error) => console.warn("Watch time not saved:", errorMessage(error)));
     };
 
     const onPlay = () => {
