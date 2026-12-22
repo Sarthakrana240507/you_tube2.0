@@ -10,7 +10,7 @@
 | 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
 | 4 – Player and watch page | **Complete**, deployed and confirmed by the owner on the live site |
 | 5 – Interactions and social | **Complete**, deployed and confirmed by the owner on the live site |
-| 6 – Channels and Creator Studio | **In progress**: built and tested, waiting for the owner's check on the live site |
+| 6 – Channels and Creator Studio | **Complete**, deployed and confirmed by the owner on the live site |
 | 7–15 | Not started. **Next after Phase 6: Phase 7 – playlists and library** |
 
 ## Phase 0 – what was done
