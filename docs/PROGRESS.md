@@ -9,7 +9,7 @@
 | 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
 | 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
 | 4 – Player and watch page | **Complete**, deployed and confirmed by the owner on the live site |
-| 5 – Interactions and social | **In progress**: built and tested, waiting for the owner's check on the live site |
+| 5 – Interactions and social | **Complete**, deployed and confirmed by the owner on the live site |
 | 6–15 | Not started. **Next after Phase 5: Phase 6 – channels and Creator Studio** |
 
 ## Phase 0 – what was done
