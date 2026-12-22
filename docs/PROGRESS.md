@@ -8,8 +8,8 @@
 | 1 – Authentication and users | **Complete** in code and automated tests (manual checks listed below) |
 | 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
 | 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
-| 4 – Player and watch page | **In progress: not committed or pushed.** Built and tested locally; live check still to do |
-| 5–15 | Not started |
+| 4 – Player and watch page | **Complete**, deployed and confirmed by the owner on the live site |
+| 5–15 | Not started. **Next: Phase 5 – social features** |
 
 ## Phase 0 – what was done
 
@@ -99,7 +99,7 @@ Old accounts sign in with Google or set a password through "Forgot password".
 
 ## Deployment (21 December 2026)
 
-Phases 0–3 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
+Phases 0–4 are live: website https://you-tube2-0-gules.vercel.app (Vercel project `you-tube2-0`, built from the
 root `vercel.json`), API https://you-tube2-0-vavh.onrender.com (Render, free), database Atlas `Cluster0`.
 The owner reported that Google sign-in, e-mail registration and upload work, but on 21 December the live
 database held one account, no channel and no videos, so a live upload is still to be checked.
