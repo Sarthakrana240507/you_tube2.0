@@ -23,6 +23,10 @@ erDiagram
   videos ||--o{ playlistitems : "listed in"
   users ||--o{ reports : files
   users ||--o{ uploadsessions : starts
+  users ||--o{ subscriptions : follows
+  users ||--o{ subscriptions : "followed by"
+  videos ||--o{ captions : has
+  videos ||--o{ viewlogs : "counted by"
   videos ||--o| uploadsessions : "being uploaded"
   videos ||--o{ reports : receives
 ```
@@ -32,16 +36,19 @@ erDiagram
 | `users` | email, username, passwordHash, firebaseUid, emailVerified, role, status, channelname, description, socialLinks, subscriberCount, verified, downloads, plan | unique `email`; unique `username` |
 | `sessions` | user, tokenHash, previousHash, userAgent, expiresAt | `user`; expiry (auto delete) |
 | `authtokens` | user, type (verify, reset, otp), hash, attempts, expiresAt | `user+type`, `hash`; expiry |
-| `videos` | videotitle, description, category, tags, duration, visibility, status, publishAt, publishedAt, audience, language, license, commentsEnabled, media (where the files are), processing (state, progress, error, attempts), uploader, videochanel, views, Like, Dislike | `createdAt`; `uploader+createdAt`; `userId+createdAt`; `category+createdAt`; `processing.state` |
+| `videos` | videotitle, description, category, tags, duration, visibility, status, publishAt, publishedAt, audience, language, license, commentsEnabled, media (where the files are), processing (state, progress, error, attempts), uploader, videochanel, views, watchSeconds, Like, Dislike | `createdAt`; `uploader+createdAt`; `userId+createdAt`; `category+createdAt`; `processing.state` |
+| `captions` | videoid, language, label, content (WebVTT) | `videoid+createdAt` |
+| `subscriptions` | subscriber, channel | unique `subscriber+channel`; `channel` |
+| `viewlogs` | videoid, viewer, watched, lastPingAt, counted | unique `videoid+viewer`; expires 24 hours after creation |
 | `uploadsessions` | owner, videoid, provider, extension, size, received, expiresAt | `owner`; `expiresAt` |
 | `playlists` | owner, title | `owner+updatedAt` |
 | `playlistitems` | playlist, videoid | unique `playlist+videoid` |
 | `reports` | reporter, videoid, reason, details, status | unique `reporter+videoid`; `status+createdAt` |
 | `comments` | videoId, userId, text, city, likes, dislikes, likedBy, dislikedBy | `videoId+createdAt` |
 | `likes`, `dislikes`, `watchlaters` | viewer, videoid | unique `viewer+videoid` |
-| `histories` | viewer, videoid, watchedAt | `viewer+watchedAt`, `viewer+videoid` |
+| `histories` | viewer, videoid, watchedAt, position, watchSeconds | `viewer+watchedAt`, `viewer+videoid` |
 
-A channel is part of its user record. `Like`, `Dislike` and `subscriberCount` are stored totals;
+A channel is part of its user record. `Like`, `Dislike`, `views`, `watchSeconds` and `subscriberCount` are stored totals;
 `videochanel` is a copy of the channel name, updated when the channel is renamed.
 
 Video files are never stored in MongoDB: a video record holds file names (or the Cloudinary public id).

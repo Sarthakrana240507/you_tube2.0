@@ -23,8 +23,20 @@ The server converts each video to HLS in up to four qualities (360p, 480p, 720p,
 original) with adaptive playback. Watch with seek, volume, full screen and tap gestures; download; search;
 view counts.
 
+**Watching** – a full player: play, pause, seek, volume, mute, full screen, picture in picture where the
+browser supports it, theater mode, speeds from 0.25x to 2x, quality choice (only the qualities the video really
+has, or Auto), subtitles uploaded by the creator, keyboard shortcuts (press the gear, then "Keyboard shortcuts"),
+autoplay of the next video with a countdown, and a clear message with "Try again" when playback fails.
+Signed-in viewers continue where they stopped and see unfinished videos under "Continue watching". Below the
+player: channel, subscriber count and Subscribe, like, dislike, Watch later, download (where the file is
+stored on this site), playlists, share, publication date, views, tags and description.
+
+**Views and watch time** – a view is counted only after real watching (half of a short video, 30 seconds of a
+long one), once per viewer per day. Opening, reloading or replaying a video adds nothing, and the server
+credits no more watching time than has really passed. Creators see watch time in their video page.
+
 **Managing videos** – a "Your videos" page to edit title, description, category, tags, audience, language and
-licence; publish, keep as draft or schedule; make public, unlisted or private; replace the thumbnail; turn
+licence; upload subtitle files (.vtt or .srt); publish, keep as draft or schedule; make public, unlisted or private; replace the thumbnail; turn
 comments off; follow processing and retry a failure; see views, likes and comments; remove comments; delete.
 
 **Discovery** – home feeds (For you, Trending, Popular, Recently uploaded), 15 categories, Explore page,
@@ -42,7 +54,7 @@ translation of comments, video owners can delete comments through the API.
 
 **Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
 
-**Not built yet:** manual quality selection and captions, subscriptions, notifications, a Creator Studio
+**Not built yet:** automatically generated subtitles, a Subscriptions feed, notifications, a Creator Studio
 dashboard with analytics over time, Shorts, live streaming, admin dashboard (reports are saved but there is no
 screen to review them).
 
@@ -195,6 +207,8 @@ today are API calls: changing roles, marking a channel verified, adding a video 
 - **Recently uploaded:** newest first.
 - **Popular:** views plus twice the likes.
 - **Trending:** views and likes, divided by the video's age, so new activity counts for more.
+- **Related (next to a video):** a shared category, channel, tags and words in the title raise a video;
+  your own viewing habits raise it a little, and videos you have already watched go down.
 - **For you:** categories and channels you have watched or liked first, then popular and new videos;
   videos you already watched go last. These are fixed rules, not machine learning.
 
@@ -239,7 +253,9 @@ internals. Security headers and a wider hardening pass are planned (Phase 14).
   who already has one can keep using it after the video is made private.
 - Videos uploaded before this version play from their original file, which stays public by address.
 - Local conversion handles one video at a time.
-- Reloading a watch page counts another view.
+- Visitors who are not signed in are told apart by network address and browser, so people sharing both count
+  as one viewer.
+- Subtitles are only those a creator uploads; there is no automatic captioning.
 - Video calls use the public PeerJS server and no TURN server, so some networks cannot connect.
 - Presence shows every signed-in user who is online; there is no friends list.
 

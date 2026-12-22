@@ -5,7 +5,7 @@ import Video from "../models/Video.js";
 import { canView, isManager, listedFilter } from "./access.js";
 import { mediaUrls } from "./media.js";
 
-const CHANNEL_FIELDS = "channelname name image verified";
+const CHANNEL_FIELDS = "channelname name image verified subscriberCount";
 const HOUR = 60 * 60 * 1000;
 
 /**
@@ -24,6 +24,7 @@ export async function presentVideos(videos, viewer) {
         name: userId.channelname || userId.name,
         image: userId.image,
         verified: Boolean(userId.verified),
+        subscribers: userId.subscriberCount ?? 0,
       };
     }
     const ready = !processing?.state || processing.state === "ready";
@@ -38,6 +39,7 @@ export async function presentVideos(videos, viewer) {
       video.customThumbnail = Boolean(media?.customThumbnail);
     } else {
       delete video.publishAt;
+      delete video.watchSeconds;
     }
     return video;
   });
@@ -76,6 +78,16 @@ async function tasteOf(viewerId) {
   };
 }
 
+const STOP_WORDS = new Set("a an and are as at be by for from how in is it of on or the to this that with what why you your my our i we about into".split(" "));
+const words = (text) =>
+  [...new Set(String(text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2 && !STOP_WORDS.has(word)))].slice(0, 20);
+const lowered = (list) => (list ?? []).map((item) => String(item).toLowerCase());
+const keywordsOf = (source) => words(source.videotitle || source.title);
+/** The words of a title, as the database can compare them with the source's. */
+const titleWords = (...fields) => ({
+  $split: [{ $toLower: { $ifNull: [fields[0], fields[1], ""] } }, " "],
+});
+
 /** Each ordering is a score; newer videos win ties. */
 const scores = {
   recent: () => 0,
@@ -97,10 +109,21 @@ const scores = {
       oneIf({ $in: ["$_id", taste.watched] }, -10),
     ],
   }),
-  related: ({ source }) => ({
+  // Same topic first (tags, title words, category), then the same channel, then what this viewer
+  // tends to watch. Videos they have already watched go down.
+  related: ({ source, taste }) => ({
     $add: [
       oneIf({ $and: [{ $ne: [source.category ?? "other", "other"] }, { $eq: ["$category", source.category] }] }, 3),
       oneIf({ $and: [{ $ne: [source.uploader ?? null, null] }, { $eq: ["$uploader", source.uploader] }] }, 2),
+      { $multiply: [2.5, { $size: { $setIntersection: [{ $map: { input: { $ifNull: ["$tags", []] }, as: "tag", in: { $toLower: "$$tag" } } }, lowered(source.tags)] } }] },
+      { $multiply: [1, { $size: { $setIntersection: [titleWords("$videotitle", "$title"), keywordsOf(source)] } }] },
+      ...(taste
+        ? [
+            oneIf({ $in: ["$category", taste.categories] }, 1),
+            oneIf({ $in: ["$uploader", taste.channels] }, 0.5),
+            oneIf({ $in: ["$_id", taste.watched] }, -3),
+          ]
+        : []),
       { $multiply: [0.5, popularity] },
     ],
   }),
@@ -124,7 +147,7 @@ export async function getFeed({ sort = "recent", filter = {}, page = 1, limit = 
 
   // Without a signed-in viewer there is nothing to personalise.
   const order = sort === "recommended" && !viewer ? "trending" : sort;
-  const taste = order === "recommended" ? await tasteOf(viewer) : undefined;
+  const taste = (order === "recommended" || order === "related") && viewer ? await tasteOf(viewer) : undefined;
 
   const [rows, total] = await Promise.all([
     Video.aggregate([

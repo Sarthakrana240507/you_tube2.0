@@ -66,6 +66,20 @@ export function tinyClip() {
   return file;
 }
 
+/** A real video of the given size and length, made once and reused. */
+export function sampleClip(width: number, height: number, seconds: number) {
+  const file = path.join(os.tmpdir(), `yourtube-e2e-${width}x${height}-${seconds}s.mp4`);
+  if (!fs.existsSync(file)) {
+    execFileSync("ffmpeg", [
+      "-y", "-loglevel", "error",
+      "-f", "lavfi", "-i", `testsrc=size=${width}x${height}:rate=24:duration=${seconds}`,
+      "-f", "lavfi", "-i", `sine=frequency=440:duration=${seconds}`,
+      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", file,
+    ]);
+  }
+  return file;
+}
+
 /** An access token for API calls made by a test. */
 export async function bearer(page: Page, email: string) {
   const login = await page.request.post("/api/auth/login", { data: { email, password: PASSWORD } });

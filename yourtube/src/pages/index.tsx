@@ -16,8 +16,17 @@ const FEEDS = [
 
 function Home({ user, choice }: { user: User | null; choice: string }) {
   const personal = !choice && Boolean(user);
-  const history = useApi<LibraryEntry[]>(personal ? "/history?limit=4" : null);
-  const watched = history.data?.map((entry) => entry.videoid) ?? [];
+  const history = useApi<LibraryEntry[]>(personal ? "/history?limit=12" : null);
+  const entries = history.data ?? [];
+  // Stopped part way: not at the very start and not near the end.
+  const progressOf = (entry: LibraryEntry) => {
+    const length = entry.videoid.duration ?? 0;
+    const at = entry.position ?? 0;
+    return length > 0 && at >= 5 && at < Math.max(length - 10, length * 0.95) ? at / length : undefined;
+  };
+  const unfinished = entries.filter((entry) => progressOf(entry) !== undefined).slice(0, 4);
+  const recent = entries.filter((entry) => !unfinished.includes(entry)).slice(0, 4);
+  const watched = entries.map((entry) => entry.videoid);
 
   const category = CATEGORIES.find((c) => c.value === choice);
   const sort = FEEDS.find((f) => f.id === choice)?.id ?? (user ? "recommended" : "recent");
@@ -27,12 +36,22 @@ function Home({ user, choice }: { user: User | null; choice: string }) {
 
   return (
     <div className="space-y-8 px-4 pb-6 md:px-6">
-      {personal && watched.length > 0 && (
+      {personal && unfinished.length > 0 && (
+        <section aria-labelledby="continue-heading">
+          <h2 id="continue-heading" className="mb-3 text-lg font-semibold">Continue watching</h2>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {unfinished.map((entry) => (
+              <VideoCard key={entry._id} video={entry.videoid} progress={progressOf(entry)} />
+            ))}
+          </div>
+        </section>
+      )}
+      {personal && recent.length > 0 && (
         <section aria-labelledby="recent-heading">
           <h2 id="recent-heading" className="mb-3 text-lg font-semibold">Recently watched</h2>
           <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {watched.map((video) => (
-              <VideoCard key={video._id} video={video} />
+            {recent.map((entry) => (
+              <VideoCard key={entry._id} video={entry.videoid} />
             ))}
           </div>
         </section>

@@ -1,7 +1,10 @@
+import Caption from "../models/Caption.js";
+import History from "../models/history.js";
 import Video from "../models/Video.js";
 import { getFeed, presentVideos } from "../services/feed.js";
 import { ApiError, ok } from "../utils/http.js";
 import { findViewable } from "../services/access.js";
+import { resumePoint, trackWatch, viewerKey } from "../services/watch.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -20,23 +23,25 @@ export const listVideos = async (req, res) => {
 export const getVideo = async (req, res) => {
   const video = await findViewable(req.valid.params.id, req.user);
   const [shown] = await presentVideos([video], req.user);
+  shown.captions = await Caption.find({ videoid: video._id }).sort({ createdAt: 1 }).select("language label").lean();
+  if (req.user) {
+    const entry = await History.findOne({ viewer: req.user._id, videoid: video._id }).select("position").lean();
+    shown.resume = resumePoint(entry, video.duration);
+  }
   return ok(res, shown);
 };
 
 export const listRelated = async (req, res) => {
-  const source = await findViewable(req.valid.params.id, req.user, "category uploader");
+  const source = await findViewable(req.valid.params.id, req.user, "category uploader tags videotitle title");
   const { page, limit, before } = req.valid.query;
   return ok(res, await getFeed({ sort: "related", source, page, limit, before, viewer: req.user }));
 };
 
-export const addView = async (req, res) => {
-  await findViewable(req.valid.params.id, req.user, "_id");
-  const video = await Video.findByIdAndUpdate(
-    req.valid.params.id,
-    { $inc: { views: 1 } },
-    { returnDocument: "after" }
-  ).lean();
-  return ok(res, { views: video.views });
+/** The browser's report of what it played. See services/watch.js for how it is checked. */
+export const watch = async (req, res) => {
+  const video = await findViewable(req.valid.params.id, req.user, "duration");
+  const { position, watched } = req.valid.body;
+  return ok(res, await trackWatch({ video, user: req.user, key: viewerKey(req), position, watched }));
 };
 
 export const addExternalVideo = async (req, res) => {

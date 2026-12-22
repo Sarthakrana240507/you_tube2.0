@@ -15,6 +15,7 @@ import api, { errorMessage } from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
 import { useApi } from "@/lib/useApi";
 import { usePolling } from "@/lib/usePolling";
+import { usePreference } from "@/lib/usePreference";
 import type { Page, Video } from "@/types";
 
 function WatchView({ id }: { id: string }) {
@@ -23,7 +24,7 @@ function WatchView({ id }: { id: string }) {
   const { data: video, error, loading, reload, setData } = useApi<Video>(`/videos/${encodeURIComponent(id)}`);
   const { data: more } = useApi<Page<Video>>(`/videos/${encodeURIComponent(id)}/related?limit=20`);
   const commentsRef = useRef<HTMLDivElement>(null);
-  const viewSent = useRef(false);
+  const [theater, setTheater] = usePreference("theater", false);
   const userId = user?._id;
   // Only a video that can play counts as watched.
   const loaded = Boolean(video) && !isProcessing(video) && video?.processing?.state !== "failed";
@@ -35,13 +36,7 @@ function WatchView({ id }: { id: string }) {
       .catch((err) => console.warn("Could not refresh:", errorMessage(err)));
   });
 
-  // One view per page visit (repeat-view protection arrives in Phase 4).
-  useEffect(() => {
-    if (!loaded || viewSent.current) return;
-    viewSent.current = true;
-    api.post(`/videos/${id}/view`).catch((err) => console.warn("View not counted:", errorMessage(err)));
-  }, [loaded, id]);
-
+  // Views are counted by the player, from what it has really played (see useWatchTracking).
   useEffect(() => {
     if (!loaded || !userId) return;
     api.post(`/history/${id}`).catch((err) => console.warn("History not saved:", errorMessage(err)));
@@ -65,8 +60,9 @@ function WatchView({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-[1700px] p-3 md:p-6">
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
-        <div className="space-y-4 xl:col-span-3">
+      {/* The player stays in the same place in the page when theater mode changes, so it keeps playing. */}
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 xl:grid-cols-4">
+        <div className={theater ? "xl:col-span-4" : "xl:col-span-3"}>
           {isProcessing(video) || video.processing?.state === "failed" ? (
             // Only the owner gets this far before a video is ready.
             <div role="status" className="flex aspect-video flex-col items-center justify-center gap-3 rounded-xl bg-black p-4 text-center text-white">
@@ -77,16 +73,20 @@ function WatchView({ id }: { id: string }) {
             <Videopplayer
               video={video}
               nextVideoId={related[0]?._id}
+              theater={theater}
+              onTheater={() => setTheater(!theater)}
               onShowComments={() => commentsRef.current?.scrollIntoView({ behavior: "smooth" })}
               onCloseSite={() => router.push("/")}
             />
           )}
+        </div>
+        <div className="space-y-4 xl:col-span-3 xl:row-start-2">
           <VideoInfo key={userId ?? "guest"} video={video} />
           <div ref={commentsRef}>
             <Comments videoId={id} closed={video.commentsEnabled === false} />
           </div>
         </div>
-        <aside className="space-y-4">
+        <aside className={`space-y-4 xl:col-start-4 ${theater ? "xl:row-start-2" : "xl:row-span-2 xl:row-start-1"}`}>
           <Button variant="outline" className="w-full" onClick={() => router.push(`/watch/${id}?call=true`)}>
             <Phone className="h-4 w-4" /> Start video call
           </Button>

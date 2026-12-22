@@ -10,6 +10,7 @@ import { assetUrl } from "@/lib/config";
 import type { Video } from "@/types";
 import { Button } from "./ui/button";
 import { ChannelAvatar, ChannelLink } from "./videocard";
+import SubscribeButton from "./SubscribeButton";
 import VideoMenu from "./VideoMenu";
 
 interface Reaction {
@@ -26,6 +27,9 @@ export default function VideoInfo({ video }: { video: Video }) {
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const description = video.description || "No description available.";
+  // Videos hosted elsewhere, and ones without a stored file, cannot be downloaded.
+  const published = publishedDate(video);
+  const canDownload = Boolean(video.playback?.download || video.filepath);
 
   const requireUser = (action: string) => {
     if (!user) toast.info(`Sign in to ${action}`);
@@ -87,9 +91,10 @@ export default function VideoInfo({ video }: { video: Video }) {
       <h1 className="text-xl font-bold">{videoTitle(video)}</h1>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <ChannelAvatar video={video} />
           <ChannelLink video={video} className="text-sm font-medium" />
+          {video.uploader && <SubscribeButton channelId={video.uploader} showCount />}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -102,9 +107,11 @@ export default function VideoInfo({ video }: { video: Video }) {
           <Button variant={later.data?.saved ? "default" : "secondary"} size="sm" disabled={busy} aria-pressed={Boolean(later.data?.saved)} onClick={saveForLater}>
             <Clock className="h-4 w-4" /> {later.data?.saved ? "Saved" : "Watch later"}
           </Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={download}>
-            <Download className="h-4 w-4" /> Download
-          </Button>
+          {canDownload && (
+            <Button variant="secondary" size="sm" disabled={busy} onClick={download}>
+              <Download className="h-4 w-4" /> Download
+            </Button>
+          )}
           <Button variant="secondary" size="sm" asChild>
             <Link href="/premium">{user?.isPremium ? "Premium ✓" : "Buy Premium"}</Link>
           </Button>
@@ -119,7 +126,7 @@ export default function VideoInfo({ video }: { video: Video }) {
 
       <div className="rounded-xl bg-secondary p-3 text-sm">
         <p className="mb-1 font-medium">
-          {viewCount(video)} • {timeAgo(publishedDate(video))}
+          {viewCount(video)} • Published {published ? `${new Date(published).toLocaleDateString(undefined, { dateStyle: "medium" })} (${timeAgo(published)})` : "just now"}
         </p>
         <p className={`whitespace-pre-wrap ${expanded ? "" : "line-clamp-3"}`}>{description}</p>
         {(video.tags?.length ?? 0) > 0 && (

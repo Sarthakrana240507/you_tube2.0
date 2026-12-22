@@ -8,7 +8,8 @@
 | 1 – Authentication and users | **Complete** in code and automated tests (manual checks listed below) |
 | 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
 | 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
-| 4–15 | Not started. **Next: Phase 4 – player and watch page** |
+| 4 – Player and watch page | **In progress: not committed or pushed.** Built and tested locally; live check still to do |
+| 5–15 | Not started |
 
 ## Phase 0 – what was done
 
@@ -159,6 +160,31 @@ Fixed after that upload: the cloud quality levels were sized for widescreen only
 ones. Checked on the real account with 1280×720, 720×1280 and 1920×1080 sources. Other shapes, such as 4:3,
 get levels named after their own short side (480p, 640p, ...).
 
+## Phase 4 – what was done
+
+- Player: play/pause, seek, volume, mute, full screen, picture in picture (where supported), theater mode
+  (changing it does not restart the video), eight speeds, quality from the stream's real levels (or Auto),
+  subtitles, autoplay of the next video, keyboard shortcuts, buffering indicator, retries and a clear error with
+  "Try again". The speed, volume, subtitle language, autoplay and theater choices are remembered in the browser.
+- Watch tracking: views, watch time and place reached are reported by the player and checked by the server
+  (`services/watch.js`). A view needs real watching and is counted once per viewer per day; reloading adds nothing.
+  Resume and "Continue watching" (with a progress bar) for signed-in viewers.
+- Subtitles uploaded by the creator (.vtt or .srt), managed on the video's Studio page.
+- Subscribe, unsubscribe and subscriber counts. (A Subscriptions feed and notifications stay in Phase 5.)
+- Related videos ranked by category, channel, tags, title words and the viewer's habits.
+- Watch page shows publication date, tags, subscriber count; Download is hidden when there is no stored file.
+
+**Database:** new `captions`, `subscriptions`, `viewlogs` (expire after 24 hours); `histories.position`,
+`histories.watchSeconds`; `videos.watchSeconds`.
+**API change:** `POST /api/videos/:id/view` is replaced by `POST /api/videos/:id/watch`; existing view counts are kept.
+
+**Tests:** 92 backend and 15 browser tests passed; type check, lint and production build passed. The browser test
+covers the speeds, the quality list, subtitles, shortcuts, theater mode, Subscribe, honest view counting,
+resume, "Continue watching", watch time in Studio and recovery from a failed stream.
+
+**Not tested:** picture in picture and full screen in a real browser window (they depend on the browser), and
+phones with real touch input.
+
 ## Not verified (needs you)
 
 1. Razorpay checkout (no keys) and a video call between two real devices.
@@ -166,7 +192,7 @@ get levels named after their own short side (480p, 640p, ...).
 ## Known limitations carried forward
 
 - Profile pictures are on the server's disk and are lost on redeploy. Old video files stay public by address.
-- Views can be inflated by reloading (Phase 4), which also affects Trending and Popular. No admin dashboard (Phase 12).
+- No admin dashboard (Phase 12). Views from before Phase 4 were counted on every page load and are kept as they were.
 - Payment confirmation has no webhook or transaction record (Phase 13).
 - No security headers yet (Phase 14).
 - `yourtube/.env.local` contains e-mail credentials that the website never uses; they can be removed.

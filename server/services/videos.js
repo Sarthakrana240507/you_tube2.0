@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getConfig } from "../config/env.js";
 import users from "../models/Auth.js";
+import Caption from "../models/Caption.js";
 import Comment from "../models/Comment.js";
 import Dislike from "../models/Dislike.js";
 import History from "../models/history.js";
@@ -11,6 +12,7 @@ import PlaylistItem from "../models/PlaylistItem.js";
 import Report from "../models/Report.js";
 import UploadSession from "../models/UploadSession.js";
 import Video from "../models/Video.js";
+import ViewLog from "../models/ViewLog.js";
 import WatchLater from "../models/watchlater.js";
 import { destroy } from "./cloudinary.js";
 import { cancelProcessing, videoDir } from "./processing.js";
@@ -22,7 +24,7 @@ export async function deleteVideo(video) {
   cancelProcessing(id);
   await Promise.all([
     Comment.deleteMany({ videoId: id }),
-    ...[Like, Dislike, WatchLater, History, PlaylistItem, Report, UploadSession].map((Model) => Model.deleteMany({ videoid: id })),
+    ...[Like, Dislike, WatchLater, History, PlaylistItem, Report, UploadSession, Caption, ViewLog].map((Model) => Model.deleteMany({ videoid: id })),
     users.updateMany({ downloads: id }, { $pull: { downloads: id } }),
   ]);
   await Video.deleteOne({ _id: id });

@@ -55,9 +55,8 @@ are on, it is `{"otpRequired": true, "challenge": "<id>"}` instead.
 |---|---|---|---|
 | GET `/videos` | – (token used by `sort=recommended`) | query: `q, uploader, category, sort, page, limit, before` | a *page* of videos |
 | GET `/videos/:id` | – (owner sees hidden ones) | – | one video; 404 if not visible to you; 403 `SIGN_IN_REQUIRED` for 18+ |
-| GET `/videos/:id/related` | – | query: `page, limit, before` | a page of related videos |
+| GET `/videos/:id/related` | – (token personalises) | query: `page, limit, before` | a page of related videos, best first |
 | POST `/videos/external` | admin | `title, videoUrl` | the video (201) |
-| POST `/videos/:id/view` | – | – | `{"views":5}` |
 
 A *page* is `{"items":[...],"page":1,"hasMore":true,"total":40,"before":"<time>"}`. Send `before` back with
 later pages so that uploads made meanwhile do not repeat videos. `sort`: `recent` (default), `popular`,
@@ -67,6 +66,9 @@ later pages so that uploads made meanwhile do not repeat videos. `sort`: `recent
 Categories: `music, gaming, education, technology, entertainment, sports, news, comedy, podcasts, science,
 travel, lifestyle, tutorials, live, other`.
 
+`GET /videos/:id` also returns `captions` (`[{_id, language, label}]`), `channel.subscribers`, and for a
+signed-in viewer `resume` (seconds to continue from, 0 if none).
+
 A video that is ready has `thumbnail` and `playback: {hls, download}`. The addresses are signed: paths
 under `/media/<token>/...` on this server, or complete Cloudinary addresses. The owner also gets
 `processing: {state, progress, error}`, `qualities`, `publishAt` and `customThumbnail`.
@@ -74,6 +76,30 @@ States: `uploading, queued, processing, ready, failed`. Videos from before proce
 served from `/uploads/...`.
 
 Only videos that are ready, published (or past their scheduled time) and public are listed.
+
+### Watching
+
+| Method and path | Access | Body | Data returned |
+|---|---|---|---|
+| POST `/videos/:id/watch` | – (token used when sent) | `position` (seconds), `watched` (seconds, 0–120, since the last report) | `{"counted":false,"views":5}` |
+| GET `/videos/:id/captions` | – | – | `[{"_id","language","label"}]` |
+| GET `/videos/:id/captions/:captionId` | – | – | `{"_id","language","label","vtt":"WEBVTT..."}` |
+| POST `/videos/:id/captions` | owner | multipart `file` (.vtt or .srt, ≤ 300 KB), `language` (such as `en`), `label?` | the track (201); at most 10 per video |
+| DELETE `/videos/:id/captions/:captionId` | owner | – | `{"removed":true}` |
+
+The player sends `watch` when playback starts, every 10 seconds and when it stops. The server credits only the
+time that has really passed since the viewer's previous report; the first report only starts the clock. A view is
+added once the credited time reaches half the video (at most 30 seconds, at least 1 second), and a viewer
+(account, or address plus browser) adds at most one view in 24 hours. Signed-in viewers also have their place
+and watch time saved in their history. This replaces `POST /videos/:id/view`, which is gone.
+
+### Subscriptions
+
+| Method and path | Access | Data returned |
+|---|---|---|
+| GET `/subscriptions/:channelId` | – (token tells whether you are subscribed) | `{"subscribed":true,"subscribers":3}` |
+| PUT `/subscriptions/:channelId` | user | the same, after subscribing (400 for your own channel, 404 without a channel) |
+| DELETE `/subscriptions/:channelId` | user | the same, after unsubscribing |
 
 ### Uploading (user with a channel)
 
@@ -123,7 +149,7 @@ future when scheduled), `audience` (`everyone, kids, adult`), `language`, `licen
 | GET `/reactions/liked` | liked videos |
 | GET `/watch-later` · GET `/watch-later/:videoId` | list · `{"saved":true}` |
 | POST `/watch-later/:videoId` | toggles, `{"saved":true}` |
-| GET `/history?limit=` · POST `/history/:videoId` | list, newest first · `{"recorded":true}` |
+| GET `/history?limit=` · POST `/history/:videoId` | list, newest first, each with `position` (seconds) and `watchSeconds` · `{"recorded":true}` |
 | DELETE `/history/:entryId` | `{"removed":true}` |
 | GET `/downloads` | downloaded videos |
 | POST `/downloads/:videoId` | `{"downloads":[...],"lastDownload":"..."}`; 403 `DOWNLOAD_LIMIT` |

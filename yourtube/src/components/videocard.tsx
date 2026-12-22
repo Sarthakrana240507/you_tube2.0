@@ -29,7 +29,7 @@ function useNearScreen<T extends Element>() {
   return { ref, near };
 }
 
-export function Thumbnail({ video, className = "" }: { video: Video; className?: string }) {
+export function Thumbnail({ video, className = "", progress }: { video: Video; className?: string; progress?: number }) {
   const { ref, near } = useNearScreen<HTMLAnchorElement>();
   const [measured, setMeasured] = useState<number>();
   // Processed videos have a picture; older ones show a frame of the file itself.
@@ -61,6 +61,18 @@ export function Thumbnail({ video, className = "" }: { video: Video; className?:
       {duration && (
         <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1 text-xs text-white">{duration}</span>
       )}
+      {progress !== undefined && (
+        <span
+          role="progressbar"
+          aria-label="Watched"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="absolute inset-x-0 bottom-0 h-1 bg-white/40"
+        >
+          <span className="block h-full bg-red-600" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </span>
+      )}
     </Link>
   );
 }
@@ -91,11 +103,11 @@ export function ChannelAvatar({ video }: { video: Video }) {
   );
 }
 
-export default function VideoCard({ video }: { video: Video }) {
+export default function VideoCard({ video, progress }: { video: Video; progress?: number }) {
   const avatar = <ChannelAvatar video={video} />;
   return (
     <article className="group min-w-0 space-y-3">
-      <Thumbnail video={video} />
+      <Thumbnail video={video} progress={progress} />
       <div className="flex gap-3">
         {video.uploader ? (
           <Link href={`/channel/${video.uploader}`} aria-label={`Open ${channelName(video)}`} className="self-start">

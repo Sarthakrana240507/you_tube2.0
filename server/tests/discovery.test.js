@@ -75,7 +75,7 @@ describe("feeds", () => {
 
   test("cards carry channel details without private fields", async () => {
     const [card] = (await get("/api/videos?category=music")).items;
-    assert.deepEqual(card.channel, { _id: creator.user._id, name: "Cara Studio", verified: false });
+    assert.deepEqual(card.channel, { _id: creator.user._id, name: "Cara Studio", verified: false, subscribers: 0 });
     assert.equal(card.userId, undefined);
     assert.doesNotMatch(JSON.stringify(card), /@example\.com|passwordHash/);
   });

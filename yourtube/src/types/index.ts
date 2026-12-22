@@ -31,7 +31,7 @@ export interface Video {
   category?: string;
   /** Seconds */
   duration?: number;
-  channel?: { _id: string; name?: string; image?: string; verified: boolean };
+  channel?: { _id: string; name?: string; image?: string; verified: boolean; subscribers?: number };
   title?: string;
   videotitle?: string;
   videochanel?: string;
@@ -60,6 +60,17 @@ export interface Video {
   processing?: { state: "uploading" | "queued" | "processing" | "ready" | "failed"; progress?: number; error?: string | null };
   qualities?: number[];
   customThumbnail?: boolean;
+  /** Seconds all viewers have watched. Owner only. */
+  watchSeconds?: number;
+  captions?: Caption[];
+  /** Seconds to continue from, for a signed-in viewer who stopped part way. */
+  resume?: number;
+}
+
+export interface Caption {
+  _id: string;
+  language: string;
+  label: string;
 }
 
 /** A video as its creator sees it. */
@@ -73,6 +84,9 @@ export interface LibraryEntry {
   videoid: Video;
   createdAt: string;
   watchedAt?: string;
+  /** Seconds, from the history. */
+  position?: number;
+  watchSeconds?: number;
 }
 
 export interface Comment {

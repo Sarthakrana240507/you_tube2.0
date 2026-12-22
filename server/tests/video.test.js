@@ -153,9 +153,11 @@ describe("visibility and publishing", () => {
     okBody(await show(id, creator));
     okBody(await show(id, admin));
     for (const url of [`/api/comments/${id}`, `/api/videos/${id}/related`]) failed(await viewer.get(url), 404);
-    for (const url of [`/api/reactions/${id}/like`, `/api/watch-later/${id}`, `/api/history/${id}`, `/api/downloads/${id}`, `/api/videos/${id}/view`]) {
+    for (const url of [`/api/reactions/${id}/like`, `/api/watch-later/${id}`, `/api/history/${id}`, `/api/downloads/${id}`]) {
       failed(await viewer.post(url), 404);
     }
+    failed(await viewer.post(`/api/videos/${id}/watch`).send({ position: 0, watched: 1 }), 404);
+    failed(await viewer.get(`/api/videos/${id}/captions`), 404);
     failed(await viewer.post("/api/comments").send({ videoId: id, text: "hi" }), 404);
     failed(await viewer.post(`/api/reports/videos/${id}`).send({ reason: "spam" }), 404);
   });

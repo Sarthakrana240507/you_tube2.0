@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { toast } from "sonner";
+import CaptionManager from "@/components/CaptionManager";
 import RequireAuth from "@/components/RequireAuth";
 import { ErrorState, Spinner } from "@/components/states";
 import StudioComments from "@/components/StudioComments";
@@ -13,6 +14,10 @@ import { useApi } from "@/lib/useApi";
 import { usePolling } from "@/lib/usePolling";
 import { videoTitle } from "@/lib/video";
 import type { StudioVideo } from "@/types";
+
+/** Seconds as "45 s", "12 min" or "3.5 h". */
+const formatWatchTime = (seconds: number) =>
+  seconds < 60 ? `${Math.round(seconds)} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
 
 function Editor({ id }: { id: string }) {
   const router = useRouter();
@@ -61,6 +66,7 @@ function Editor({ id }: { id: string }) {
     ["Views", video.views ?? 0],
     ["Likes", video.Like ?? 0],
     ["Dislikes", video.Dislike ?? 0],
+    ["Watch time", formatWatchTime(video.watchSeconds ?? 0)],
     ["Comments", video.commentCount],
     ["In playlists", video.playlistCount],
   ] as const;
@@ -86,7 +92,7 @@ function Editor({ id }: { id: string }) {
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-lg border p-3">
             <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -96,6 +102,11 @@ function Editor({ id }: { id: string }) {
       </dl>
 
       <VideoEditForm video={video} onSaved={(saved) => setData(() => saved)} />
+
+      <section aria-labelledby="subtitles-heading">
+        <h2 id="subtitles-heading" className="mb-3 text-lg font-semibold">Subtitles</h2>
+        <CaptionManager videoId={video._id} />
+      </section>
 
       <section aria-labelledby="comments-heading">
         <h2 id="comments-heading" className="mb-3 text-lg font-semibold">Comments</h2>

@@ -17,6 +17,8 @@ import * as download from "../controllers/download.js";
 import * as payment from "../controllers/payment.js";
 import * as playlist from "../controllers/playlist.js";
 import * as report from "../controllers/report.js";
+import * as captions from "../controllers/captions.js";
+import * as subscription from "../controllers/subscription.js";
 import * as studio from "../controllers/studio.js";
 import * as uploads from "../controllers/upload.js";
 import { AUDIENCE, LICENSES, STATUS, VISIBILITY } from "../models/Video.js";
@@ -25,6 +27,8 @@ import { CATEGORIES } from "../utils/categories.js";
 
 const text = (max) => z.string().trim().min(1, "Required").max(max);
 const byId = validate({ params: z.object({ id: objectId }) });
+const byCaption = validate({ params: z.object({ id: objectId, captionId: objectId }) });
+const byChannel = validate({ params: z.object({ channelId: objectId }) });
 const byVideo = validate({ params: z.object({ videoId: objectId }) });
 const commentText = text(2000).refine(isValidComment, "Comment contains invalid characters");
 const amount = z.coerce.number().refine((n) => n in payment.PLANS, "Unknown plan amount");
@@ -114,7 +118,31 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
 
   r.post("/videos/external", requireAuth, requireRole("admin"), validate({ body: z.object({ title: text(150), videoUrl: z.url({ protocol: /^https?$/ }) }) }), h(video.addExternalVideo));
   r.get("/videos/:id", optionalAuth, byId, h(video.getVideo));
-  r.post("/videos/:id/view", optionalAuth, byId, h(video.addView));
+  r.post(
+    "/videos/:id/watch",
+    optionalAuth,
+    limiter(240, 60 * 1000),
+    validate({ params: z.object({ id: objectId }), body: z.object({ position: z.number().min(0).max(1e6), watched: z.number().min(0).max(120) }) }),
+    h(video.watch)
+  );
+  r.get("/videos/:id/captions", optionalAuth, byId, h(captions.listCaptions));
+  r.get("/videos/:id/captions/:captionId", optionalAuth, byCaption, h(captions.getCaption));
+  r.post(
+    "/videos/:id/captions",
+    requireAuth,
+    avatar.single("file"),
+    validate({
+      params: z.object({ id: objectId }),
+      body: z.object({ language: z.string().regex(/^[a-z]{2,3}$/, "Use a language code such as en or hi"), label: z.string().trim().max(40).optional() }),
+    }),
+    h(captions.addCaption)
+  );
+  r.delete("/videos/:id/captions/:captionId", requireAuth, byCaption, h(captions.removeCaption));
+
+  // Following channels
+  r.get("/subscriptions/:channelId", optionalAuth, byChannel, h(subscription.getSubscription));
+  r.put("/subscriptions/:channelId", requireAuth, byChannel, h(subscription.subscribe));
+  r.delete("/subscriptions/:channelId", requireAuth, byChannel, h(subscription.unsubscribe));
   r.get("/videos/:id/related", optionalAuth, validate({ params: z.object({ id: objectId }), query: z.object(paging) }), h(video.listRelated));
 
   // Comments

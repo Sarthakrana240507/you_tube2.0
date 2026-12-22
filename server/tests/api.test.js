@@ -116,8 +116,10 @@ describe("videos", () => {
     assert.equal(okBody(await request(app).get(`/api/videos/${video._id}`)).videochanel, "Asha Writes Code");
   });
 
-  test("views increase", async () => {
-    assert.equal(okBody(await request(app).post(`/api/videos/${video._id}/view`)).views, 1);
+  test("opening a video does not count a view", async () => {
+    okBody(await request(app).get(`/api/videos/${video._id}`));
+    assert.equal(okBody(await request(app).get(`/api/videos/${video._id}`)).views, 0);
+    failed(await request(app).post(`/api/videos/${video._id}/view`), 404);
   });
 });
 

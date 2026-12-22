@@ -6,6 +6,7 @@ import Channeltabs, { type ChannelTab } from "@/components/Channeltabs";
 import Channeldialogue from "@/components/channeldialogue";
 import { ErrorState, Spinner } from "@/components/states";
 import { Button } from "@/components/ui/button";
+import SubscribeButton from "@/components/SubscribeButton";
 import VideoFeed from "@/components/VideoFeed";
 import VideoUploader from "@/components/VideoUploader";
 import { useAuth } from "@/lib/AuthContext";
@@ -17,6 +18,7 @@ function ChannelView({ id }: { id: string }) {
   const { data: channel, error, loading, reload } = useApi<Channel>(`/users/${encodeURIComponent(id)}`);
   const [tab, setTab] = useState<ChannelTab>("videos");
   const [editing, setEditing] = useState(false);
+  const [subscribers, setSubscribers] = useState<number>();
   const router = useRouter();
 
   if (loading) return <Spinner />;
@@ -27,13 +29,15 @@ function ChannelView({ id }: { id: string }) {
   return (
     <div>
       <ChannelHeader
-        channel={channel}
+        channel={subscribers === undefined ? channel : { ...channel, subscriberCount: subscribers }}
         action={
-          isOwner && (
+          isOwner ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" asChild><Link href="/studio">Manage videos</Link></Button>
               <Button variant="outline" onClick={() => setEditing(true)}>Edit channel</Button>
             </div>
+          ) : (
+            <SubscribeButton channelId={channel._id} onChange={setSubscribers} />
           )
         }
       />
