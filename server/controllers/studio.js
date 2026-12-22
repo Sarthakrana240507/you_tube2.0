@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import Comment from "../models/Comment.js";
 import PlaylistItem from "../models/PlaylistItem.js";
 import Video from "../models/Video.js";
+import { announceQuietly } from "../services/notifications.js";
 import { convertAgain, destroy, storeImage } from "../services/cloudinary.js";
 import { isManager } from "../services/access.js";
 import { presentVideos } from "../services/feed.js";
@@ -67,6 +68,7 @@ export const updateVideo = async (req, res) => {
   }
 
   await video.save();
+  announceQuietly();
   return respond(res, video, req.user);
 };
 

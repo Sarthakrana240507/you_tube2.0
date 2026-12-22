@@ -6,6 +6,7 @@ import path from "node:path";
 import { getConfig } from "../config/env.js";
 import Video from "../models/Video.js";
 import { logger } from "../utils/logger.js";
+import { announceQuietly } from "./notifications.js";
 import { cloudEnabled, stopAllWatching, stopWatching, watchConversion } from "./cloudinary.js";
 
 const LADDER = [
@@ -159,6 +160,7 @@ async function convert(id) {
       "processing.state": "ready",
       "processing.progress": 100,
     });
+    announceQuietly();
   } catch (error) {
     if (current.cancelled || stopped) return; // deleted, or the server is closing
     logger.error("Video processing failed", { videoId: String(id), error: error.message.slice(-600) });

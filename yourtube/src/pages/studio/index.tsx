@@ -2,6 +2,7 @@ import { Clapperboard, Pencil, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import CommunitySettings from "@/components/CommunitySettings";
 import RequireAuth from "@/components/RequireAuth";
 import { EmptyState, ErrorState, Spinner } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ function Studio({ user }: { user: User }) {
           <Upload className="h-4 w-4" /> New video
         </Button>
       )}
+      <CommunitySettings />
       {!data?.length ? (
         <EmptyState icon={Clapperboard} title="No videos yet" text="Upload your first video." />
       ) : (

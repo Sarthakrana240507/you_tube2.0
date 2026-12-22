@@ -29,8 +29,7 @@ These did nothing before the upgrade, so they are not shown until they work.
 
 | Control | Returns in |
 |---|---|
-| Subscriptions link and feed, notification bell | Phase 5 |
 | Channel tabs other than Videos and About | Phases 6–9 |
 | Voice search | Phase 10 |
-| Playback, privacy and notification settings | Phase 11 |
+| Playback and privacy settings (the notification choices already live on the Notifications page) | Phase 11 |
 | Report, Help and feedback | Phase 12 |

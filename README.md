@@ -43,8 +43,17 @@ comments off; follow processing and retry a failure; see views, likes and commen
 Recently watched, related videos, infinite scrolling, and a menu on each video (Watch later, playlist,
 share, report).
 
-**Social** – like and dislike, comments with author and city, comment votes (removed at two dislikes),
-translation of comments, video owners can delete comments through the API.
+**Social** – like and dislike a video (one at a time, counts change at once); comments with replies up to four
+levels deep, sorting (Top or Newest), "Load more", edit and delete your own, like and dislike comments (two
+different dislikes remove one), report a comment, translate it. The video's owner can pin one comment, remove any
+comment, hide a person from their channel and choose whether new videos allow comments. **Share** a video: copy the
+link (optionally starting at the current second), the phone's share menu where the browser has one, WhatsApp, X,
+Facebook, Telegram or e-mail. **Subscriptions** – subscribe, a Subscriptions page with the latest videos of the
+channels you follow, and a list of those channels with Unsubscribe.
+
+**Notifications** – a bell with the number of unread items, a Notifications page and live pop-ups (Socket.IO) for new
+subscribers, comments on your videos, replies to your comments, likes on your videos and new videos from channels you
+subscribe to. Mark one or all as read, delete, and switch each kind off. Scheduled videos are announced when their time comes.
 
 **Library** – watch history, watch later, liked videos, downloads, private playlists.
 
@@ -54,7 +63,7 @@ translation of comments, video owners can delete comments through the API.
 
 **Interface** – light, dark, system and "region and time" themes; works on desktop and phone.
 
-**Not built yet:** automatically generated subtitles, a Subscriptions feed, notifications, a Creator Studio
+**Not built yet:** automatically generated subtitles, a Creator Studio
 dashboard with analytics over time, Shorts, live streaming, admin dashboard (reports are saved but there is no
 screen to review them).
 
@@ -195,11 +204,11 @@ Other commands (in `server/`): `npm run make:admin -- you@example.com`,
    page you can change its details, visibility and thumbnail.
 4. **Watch:** tap the middle to play or pause; double tap a side to skip 10 s; triple tap the middle for the
    next video, the left for comments, the right to leave.
-5. **React:** like, dislike, save to Watch later, download (one a day on the Free plan), comment.
+5. **React:** like, dislike, save to Watch later, download (one a day on the Free plan), share, comment and reply. Use a second account to see subscriptions and notifications working: subscribe to a channel, comment on its videos and watch the bell.
 6. **Library:** History, Playlists, Watch later, Liked videos and Downloads are in the side menu.
 7. **Settings:** profile, picture, password and signed-in devices.
 
-Subscriptions, Shorts and an admin dashboard do not exist yet. The only admin abilities
+Shorts and an admin dashboard do not exist yet. The only admin abilities
 today are API calls: changing roles, marking a channel verified, adding a video by URL and deleting comments.
 
 ### How the feeds are ordered

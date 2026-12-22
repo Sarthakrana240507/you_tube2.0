@@ -4,6 +4,7 @@ import Like from "../models/like.js";
 import Dislike from "../models/Dislike.js";
 import { ok } from "../utils/http.js";
 import { findViewable } from "../services/access.js";
+import { notifyQuietly } from "../services/notifications.js";
 
 /** Counts come from the reaction records, so they cannot drift or go negative. */
 export async function syncCounts(videoId) {
@@ -18,7 +19,7 @@ export async function syncCounts(videoId) {
 const toggle = (Mine, Other) => async (req, res) => {
   const { videoId } = req.valid.params;
   const key = { viewer: req.user._id, videoid: videoId };
-  await findViewable(videoId, req.user, "_id");
+  const video = await findViewable(videoId, req.user, "_id");
 
   const removed = await Mine.findOneAndDelete(key);
   if (!removed) {
@@ -27,6 +28,10 @@ const toggle = (Mine, Other) => async (req, res) => {
   }
 
   const counts = await syncCounts(videoId);
+  // Only a new like is news; the same person liking again later is not announced twice.
+  if (!removed && Mine === Like) {
+    notifyQuietly({ user: video.userId ?? video.uploader, type: "like", actor: req.user._id, video: videoId, key: `like:${req.user._id}:${videoId}` });
+  }
   return ok(res, {
     ...counts,
     liked: !removed && Mine === Like,

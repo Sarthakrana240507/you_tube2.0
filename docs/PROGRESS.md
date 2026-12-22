@@ -9,7 +9,8 @@
 | 2 – Home and discovery | **Complete**, deployed and confirmed by the owner on the live site |
 | 3 – Upload, processing, storage | **Complete**, deployed and confirmed by the owner on the live site |
 | 4 – Player and watch page | **Complete**, deployed and confirmed by the owner on the live site |
-| 5–15 | Not started. **Next: Phase 5 – social features** |
+| 5 – Interactions and social | **In progress**: built and tested, waiting for the owner's check on the live site |
+| 6–15 | Not started. **Next after Phase 5: Phase 6 – channels and Creator Studio** |
 
 ## Phase 0 – what was done
 
@@ -170,7 +171,7 @@ get levels named after their own short side (480p, 640p, ...).
   (`services/watch.js`). A view needs real watching and is counted once per viewer per day; reloading adds nothing.
   Resume and "Continue watching" (with a progress bar) for signed-in viewers.
 - Subtitles uploaded by the creator (.vtt or .srt), managed on the video's Studio page.
-- Subscribe, unsubscribe and subscriber counts. (A Subscriptions feed and notifications stay in Phase 5.)
+- Subscribe, unsubscribe and subscriber counts. (The Subscriptions feed and notifications came in Phase 5.)
 - Related videos ranked by category, channel, tags, title words and the viewer's habits.
 - Watch page shows publication date, tags, subscriber count; Download is hidden when there is no stored file.
 
@@ -185,12 +186,45 @@ resume, "Continue watching", watch time in Studio and recovery from a failed str
 **Not tested:** picture in picture and full screen in a real browser window (they depend on the browser), and
 phones with real touch input.
 
+## Phase 5 – what was done
+
+- Video likes and dislikes: one reaction at a time, counts change at once and go back if the server refuses.
+- Comments: threads (four levels, replies loaded on request), Top and Newest, "Load more" that is not shifted by new
+  comments, edit and delete your own (a comment's replies are removed with it), like and dislike with your own vote
+  shown, report, translate. Existing rule kept: two different dislikes remove a comment and e-mail its author.
+- Creator moderation: pin one comment, remove any comment, hide a person from the channel (their comments vanish from
+  your videos and they cannot comment), choose the comment default for new videos (Your videos → Community).
+- Sharing: a Share dialog (copy, start at the current second, phone share menu where available, WhatsApp, X, Facebook,
+  Telegram, e-mail). Links with `?t=` start at that second.
+- Subscriptions page: latest videos of followed channels and the list of channels with Unsubscribe.
+- Notifications: stored in MongoDB (90 days), delivered at once over Socket.IO to the person's private room, shown as
+  a bell with a count, a dropdown, pop-ups and a Notifications page (read, read all, delete, delete all, five
+  on/off settings). Kinds: new subscriber, comment, reply, like, new video. New videos are announced by a check that
+  runs when processing finishes, when a video is edited and every minute (for scheduled videos); videos older than
+  seven days or from before this phase are never announced, and a video is announced only once.
+
+**Database:** new `notifications`, `commentreports`, `channelblocks`; new fields on `comments`
+(parent, depth, replyCount, pinned, editedAt), `users` (commentsOnByDefault, notificationPrefs), `videos` (notifiedAt).
+Existing comments keep working: they are top-level comments without replies.
+**API:** new routes are listed in `docs/API.md`; `GET /api/comments/:videoId` now returns a page object instead of an array.
+
+**Tests:** 118 backend and 17 browser tests passed; type check, lint and production build passed. The backend tests
+cover threads, depth, deletion with replies, sorting, paging, pinning, reports, hiding, every notification kind and
+its switch, announcements (drafts, private, scheduled, old videos, once only) and delivery over a real Socket.IO
+connection. The browser tests run the comment, reply, pin, report, hide and share flows and the subscribe → bell →
+notification → preferences flow with two signed-in people.
+
+**Not tested:** the phone's native share menu and the e-mail/social links (they open other apps and sites);
+notifications between two real devices on the live site (needs two accounts).
+
 ## Not verified (needs you)
 
 1. Razorpay checkout (no keys) and a video call between two real devices.
 
 ## Known limitations carried forward
 
+- A notification's text is built when it is shown, so it follows later edits to a comment's text or a video's title.
+- Comment reports are saved but there is no screen to review them until Phase 12.
 - Profile pictures are on the server's disk and are lost on redeploy. Old video files stay public by address.
 - No admin dashboard (Phase 12). Views from before Phase 4 were counted on every page load and are kept as they were.
 - Payment confirmation has no webhook or transaction record (Phase 13).

@@ -23,6 +23,16 @@ const userSchema = new mongoose.Schema(
     // Set by an administrator; shows the verification mark.
     verified: { type: Boolean, default: false },
     subscriberCount: { type: Number, default: 0, min: 0 },
+    // Whether new videos accept comments unless the creator says otherwise.
+    commentsOnByDefault: { type: Boolean, default: true },
+    // Which activity creates a notification.
+    notificationPrefs: {
+      subscribers: { type: Boolean, default: true },
+      comments: { type: Boolean, default: true },
+      replies: { type: Boolean, default: true },
+      videos: { type: Boolean, default: true },
+      likes: { type: Boolean, default: true },
+    },
     socialLinks: { website: link, github: link, twitter: link, instagram: link, youtube: link },
     joinedon: { type: Date, default: Date.now },
 

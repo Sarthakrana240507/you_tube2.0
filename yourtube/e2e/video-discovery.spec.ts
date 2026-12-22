@@ -79,8 +79,12 @@ test("card menu: watch later, share, playlist, report", async ({ page, context }
 
   await openMenu(page, "Discovery 02");
   await page.getByRole("menuitem", { name: "Share" }).click();
+  const share = page.getByRole("dialog", { name: "Share" });
+  await expect(share.getByRole("textbox", { name: "Video link" })).toHaveValue(/\/watch\/[a-f0-9]{24}$/);
+  await share.getByRole("button", { name: "Copy" }).click();
   await expect(page.getByText("Link copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/watch\/[a-f0-9]{24}$/);
+  await page.keyboard.press("Escape");
 
   await openMenu(page, "Discovery 02");
   await page.getByRole("menuitem", { name: "Add to playlist" }).click();

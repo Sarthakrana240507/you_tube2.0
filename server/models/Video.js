@@ -51,6 +51,8 @@ const videoSchema = new mongoose.Schema(
       error: String,
       attempts: Number,
     },
+    // Set when subscribers have been told about this video.
+    notifiedAt: Date,
     views: { type: Number, default: 0, min: 0 },
     // Time all viewers have spent watching it, in seconds.
     watchSeconds: { type: Number, default: 0, min: 0 },

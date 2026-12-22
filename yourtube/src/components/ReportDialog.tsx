@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "./ui/textarea";
 
 // Values must match REPORT_REASONS in server/models/Report.js.
-const REASONS = [
+export const REASONS = [
   ["spam", "Spam"],
   ["harassment", "Harassment or bullying"],
   ["hate", "Hateful content"],

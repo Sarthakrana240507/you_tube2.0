@@ -26,6 +26,8 @@ function WatchView({ id }: { id: string }) {
   const commentsRef = useRef<HTMLDivElement>(null);
   const [theater, setTheater] = usePreference("theater", false);
   const userId = user?._id;
+  const requestedStart = Number(router.query.t);
+  const startAt = Number.isFinite(requestedStart) && requestedStart > 0 ? Math.floor(requestedStart) : undefined;
   // Only a video that can play counts as watched.
   const loaded = Boolean(video) && !isProcessing(video) && video?.processing?.state !== "failed";
 
@@ -77,13 +79,14 @@ function WatchView({ id }: { id: string }) {
               onTheater={() => setTheater(!theater)}
               onShowComments={() => commentsRef.current?.scrollIntoView({ behavior: "smooth" })}
               onCloseSite={() => router.push("/")}
+              startAt={startAt}
             />
           )}
         </div>
         <div className="space-y-4 xl:col-span-3 xl:row-start-2">
           <VideoInfo key={userId ?? "guest"} video={video} />
           <div ref={commentsRef}>
-            <Comments videoId={id} closed={video.commentsEnabled === false} />
+            <Comments videoId={id} ownerId={video.uploader} closed={video.commentsEnabled === false} />
           </div>
         </div>
         <aside className={`space-y-4 xl:col-start-4 ${theater ? "xl:row-start-2" : "xl:row-span-2 xl:row-start-1"}`}>

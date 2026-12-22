@@ -176,7 +176,7 @@ describe("comments", () => {
     comment = okBody(await other.post("/api/comments").send({ text: "Great video!", videoId: video._id, userId: user.user._id }), 201);
     assert.equal(comment.userId.name, "Ben");
     assert.equal(comment.city, "Unknown");
-    assert.equal(okBody(await request(app).get(`/api/comments/${video._id}`))[0].userId.email, undefined);
+    assert.equal(okBody(await request(app).get(`/api/comments/${video._id}`)).items[0].userId.email, undefined);
     failed(await third.patch(`/api/comments/${comment._id}`).send({ text: "Hijack" }), 403);
     failed(await third.delete(`/api/comments/${comment._id}`), 403);
     assert.equal(okBody(await other.patch(`/api/comments/${comment._id}`).send({ text: "बहुत अच्छा" })).text, "बहुत अच्छा");
@@ -190,10 +190,10 @@ describe("comments", () => {
     assert.equal(okBody(await vote(user, "dislike")).dislikes, 1);
     assert.equal(okBody(await vote(user, "dislike")).dislikes, 0);
     assert.equal(okBody(await vote(user, "dislike")).removed, false);
-    const listed = okBody(await request(app).get(`/api/comments/${video._id}`))[0];
+    const listed = okBody(await request(app).get(`/api/comments/${video._id}`)).items[0];
     assert.equal(listed.likedBy ?? listed.dislikedBy, undefined);
     assert.equal(okBody(await vote(third, "dislike")).removed, true);
-    assert.equal(okBody(await request(app).get(`/api/comments/${video._id}`)).length, 0);
+    assert.equal(okBody(await request(app).get(`/api/comments/${video._id}`)).items.length, 0);
   });
 
   test("the video's owner can delete comments on it", async () => {

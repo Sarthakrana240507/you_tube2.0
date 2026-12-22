@@ -6,6 +6,7 @@ import { attachRealtime } from "./realtime/index.js";
 import { logger } from "./utils/logger.js";
 import { recoverProcessing, stopProcessing } from "./services/processing.js";
 import { cleanupUploads } from "./services/videos.js";
+import { announceQuietly } from "./services/notifications.js";
 
 async function main() {
   const config = getConfig();
@@ -19,6 +20,9 @@ async function main() {
   const tidy = () => cleanupUploads().catch((error) => logger.error("Cleanup failed", { error: error.message }));
   tidy();
   setInterval(tidy, 60 * 60 * 1000).unref();
+  // Scheduled videos reach their time while nobody is looking, so subscribers are told by a timer.
+  announceQuietly();
+  setInterval(announceQuietly, 60 * 1000).unref();
 
   const server = http.createServer(createApp(config));
   const io = attachRealtime(server, config);

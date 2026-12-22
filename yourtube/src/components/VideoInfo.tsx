@@ -1,4 +1,4 @@
-import { Clock, Download, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Clock, Download, Share2, ThumbsDown, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { assetUrl } from "@/lib/config";
 import type { Video } from "@/types";
 import { Button } from "./ui/button";
 import { ChannelAvatar, ChannelLink } from "./videocard";
+import ShareDialog from "./ShareDialog";
 import SubscribeButton from "./SubscribeButton";
 import VideoMenu from "./VideoMenu";
 
@@ -26,6 +27,7 @@ export default function VideoInfo({ video }: { video: Video }) {
   const [counts, setCounts] = useState({ likes: video.Like ?? 0, dislikes: video.Dislike ?? 0 });
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState<number | null>(null);
   const description = video.description || "No description available.";
   // Videos hosted elsewhere, and ones without a stored file, cannot be downloaded.
   const published = publishedDate(video);
@@ -50,10 +52,25 @@ export default function VideoInfo({ video }: { video: Video }) {
   const react = (kind: "like" | "dislike") => {
     const me = requireUser(`${kind} videos`);
     if (!me) return;
+    // The numbers change at once; the server's answer then settles them, or they go back if it fails.
+    const wasCounts = counts;
+    const was = { liked: Boolean(reaction.data?.liked), disliked: Boolean(reaction.data?.disliked) };
+    const now = { liked: kind === "like" ? !was.liked : false, disliked: kind === "dislike" ? !was.disliked : false };
+    setCounts({
+      likes: wasCounts.likes + Number(now.liked) - Number(was.liked),
+      dislikes: wasCounts.dislikes + Number(now.disliked) - Number(was.disliked),
+    });
+    reaction.setData(() => now);
     run(async () => {
-      const { data } = await api.post<Reaction & { likes: number; dislikes: number }>(`/reactions/${video._id}/${kind}`);
-      setCounts({ likes: data.likes, dislikes: data.dislikes });
-      reaction.setData(() => ({ liked: data.liked, disliked: data.disliked }));
+      try {
+        const { data } = await api.post<Reaction & { likes: number; dislikes: number }>(`/reactions/${video._id}/${kind}`);
+        setCounts({ likes: data.likes, dislikes: data.dislikes });
+        reaction.setData(() => ({ liked: data.liked, disliked: data.disliked }));
+      } catch (error) {
+        setCounts(wasCounts);
+        reaction.setData(() => was);
+        throw error;
+      }
     });
   };
 
@@ -104,6 +121,9 @@ export default function VideoInfo({ video }: { video: Video }) {
           <Button variant={reaction.data?.disliked ? "default" : "secondary"} size="sm" disabled={busy} aria-pressed={Boolean(reaction.data?.disliked)} aria-label="Dislike" onClick={() => react("dislike")}>
             <ThumbsDown className="h-4 w-4" /> {counts.dislikes}
           </Button>
+          <Button variant="secondary" size="sm" onClick={() => setSharing(document.querySelector("video")?.currentTime ?? 0)}>
+            <Share2 className="h-4 w-4" /> Share
+          </Button>
           <Button variant={later.data?.saved ? "default" : "secondary"} size="sm" disabled={busy} aria-pressed={Boolean(later.data?.saved)} onClick={saveForLater}>
             <Clock className="h-4 w-4" /> {later.data?.saved ? "Saved" : "Watch later"}
           </Button>
@@ -143,6 +163,7 @@ export default function VideoInfo({ video }: { video: Video }) {
           </button>
         )}
       </div>
+      {sharing !== null && <ShareDialog video={video} currentTime={sharing} onClose={() => setSharing(null)} />}
     </section>
   );
 }

@@ -97,6 +97,53 @@ export interface Comment {
   dislikes: number;
   userId: { _id: string; name?: string; channelname?: string; image?: string } | null;
   createdAt: string;
+  editedAt?: string;
+  parentId?: string | null;
+  depth?: number;
+  replyCount: number;
+  pinned?: boolean;
+  /** Written by the owner of the video. */
+  isCreator?: boolean;
+  /** How the signed-in viewer voted. */
+  myVote?: "like" | "dislike" | null;
+}
+
+export interface CommentPage {
+  items: Comment[];
+  page: number;
+  hasMore: boolean;
+  /** Every comment on the video, replies included. Only on the top-level list. */
+  total?: number;
+  before?: string;
+}
+
+export type NotificationType = "subscriber" | "comment" | "reply" | "video" | "like";
+
+export interface AppNotification {
+  _id: string;
+  type: NotificationType;
+  read: boolean;
+  createdAt: string;
+  actor: { _id: string; name?: string; image?: string } | null;
+  video: { _id: string; title?: string } | null;
+  comment: { _id: string; text?: string } | null;
+}
+
+export interface NotificationPrefs {
+  subscribers: boolean;
+  comments: boolean;
+  replies: boolean;
+  videos: boolean;
+  likes: boolean;
+}
+
+export interface SubscribedChannel {
+  _id: string;
+  name: string;
+  image?: string;
+  verified: boolean;
+  subscribers: number;
+  since: string;
 }
 
 /** One page of a feed. */

@@ -5,6 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { getConfig } from "../config/env.js";
 import Video from "../models/Video.js";
 import { logger } from "../utils/logger.js";
+import { announceQuietly } from "./notifications.js";
 
 export const PROFILE = "yourtube_hls";
 const DELIVERY = "authenticated";
@@ -202,6 +203,7 @@ export function watchConversion(videoId, publicId, started = Date.now()) {
           { _id: id },
           { "media.renditions": renditions, "processing.state": "ready", "processing.progress": 100 }
         );
+        announceQuietly();
         return;
       }
     } catch (error) {

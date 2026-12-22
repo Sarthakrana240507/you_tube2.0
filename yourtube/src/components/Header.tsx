@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { assetUrl } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import Channeldialogue from "./channeldialogue";
+import NotificationBell from "./NotificationBell";
 import ThemeMenu from "./ThemeMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -95,6 +96,7 @@ export default function Header({ onMenu }: { onMenu: () => void }) {
                 <Button variant="ghost" size="icon" aria-label="Upload video" onClick={openStudio}>
                   <Video className="h-5 w-5" />
                 </Button>
+                <NotificationBell />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" aria-label="Account menu" className="h-8 w-8 rounded-full p-0">
@@ -112,6 +114,7 @@ export default function Header({ onMenu }: { onMenu: () => void }) {
                     <DropdownMenuItem onClick={openStudio}>
                       {user.channelname ? "Your channel" : "Create channel"}
                     </DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="/notifications">Notifications</Link></DropdownMenuItem>
                     <DropdownMenuItem asChild><Link href="/settings">Settings</Link></DropdownMenuItem>
                     <DropdownMenuItem asChild><Link href="/premium">Get Premium</Link></DropdownMenuItem>
                     <DropdownMenuSeparator />

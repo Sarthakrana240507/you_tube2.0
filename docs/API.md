@@ -100,6 +100,10 @@ and watch time saved in their history. This replaces `POST /videos/:id/view`, wh
 | GET `/subscriptions/:channelId` | – (token tells whether you are subscribed) | `{"subscribed":true,"subscribers":3}` |
 | PUT `/subscriptions/:channelId` | user | the same, after subscribing (400 for your own channel, 404 without a channel) |
 | DELETE `/subscriptions/:channelId` | user | the same, after unsubscribing |
+| GET `/subscriptions` | user | the channels you follow: `[{_id, name, image, verified, subscribers, since}]` |
+| GET `/subscriptions/feed?page&limit&before` | user | a page of the newest videos of those channels (same shape as the home feeds) |
+
+A new subscriber is announced to the channel owner (see Notifications).
 
 ### Uploading (user with a channel)
 
@@ -131,14 +135,43 @@ future when scheduled), `audience` (`everyone, kids, adult`), `language`, `licen
 
 ## Comments
 
-| Method and path | Access | Body | Data returned |
+Comments form threads. A reply to a reply goes down to level 4; replying to a comment at level 4 puts the new one
+beside it. Comments by people the video's owner has hidden are not listed.
+
+| Method and path | Access | Body or query | Data returned |
 |---|---|---|---|
-| GET `/comments/:videoId` | – | – | array with author name and image |
-| POST `/comments` | user | `videoId, text, language?` | the comment (201); 403 `COMMENTS_OFF` |
-| PATCH `/comments/:id` | author | `text` | the comment |
-| DELETE `/comments/:id` | author, video owner, admin | – | `{"removed":true}` |
-| POST `/comments/:id/like` · `/dislike` | user | – | `{"removed":false,"likes":1,"dislikes":0}` |
+| GET `/comments/:videoId?sort=top\|newest&page&limit&before` | – | – | `{items, page, hasMore, total, before}`: top-level comments (pinned first), each with `isCreator`, `myVote`, `replyCount`, `pinned`, `editedAt`; `total` counts replies too. Send `before` from the first page with later pages so new comments do not shift them |
+| GET `/comments/:id/replies?page&limit` | – | – | `{items, page, hasMore}`: direct replies, oldest first |
+| POST `/comments` | user | `videoId, text, parentId?, language?` | the comment (201); 403 `COMMENTS_OFF`, 403 `BLOCKED`; 404 for a parent on another video. 30 a minute |
+| PATCH `/comments/:id` | author | `text` | the comment, with `editedAt` |
+| DELETE `/comments/:id` | author, video owner, admin | – | `{"removed":true,"removedCount":3}`; replies, reports and their notifications go too |
+| POST `/comments/:id/like` · `/dislike` | user | – | `{"removed":false,"likes":1,"dislikes":0,"myVote":"like"}`; a like cancels a dislike and the other way round |
+| PUT · DELETE `/comments/:id/pin` | video owner, admin | – | `{"pinned":true}`; only top-level comments, one pinned per video |
+| POST `/comments/:id/report` | user | `reason, details?` | `{"reported":true}`; one report per person (a second updates it); not for your own comment |
 | POST `/comments/translate` | user | `text, targetLang` | `{"translatedText":"..."}` |
+
+## Community settings (the owner of a channel)
+
+| Method and path | Body | Data returned |
+|---|---|---|
+| GET `/community` | – | `{commentsOnByDefault, blocked:[{_id,name,image}]}` |
+| PATCH `/community` | `commentsOnByDefault` | the new value; applies to videos uploaded later |
+| PUT `/community/hidden/:userId` | – | `{"hidden":true}`; that person's comments disappear from your videos and they cannot add more (not yourself) |
+| DELETE `/community/hidden/:userId` | – | `{"hidden":false}` |
+
+## Notifications (signed-in user; you only see your own)
+
+Kinds: `subscriber`, `comment`, `reply`, `video`, `like`. Nothing is sent about your own actions. A new video is
+announced to subscribers once it is ready, public and published (scheduled videos when their time arrives).
+
+| Method and path | Data returned |
+|---|---|
+| GET `/notifications?page&limit&unread=true` | `{items, unread, page, hasMore}`; each item has `type, read, createdAt, actor, video, comment` |
+| GET `/notifications/unread-count` | `{"unread":2}` |
+| POST `/notifications/:id/read` | `{"read":true}` |
+| POST `/notifications/read-all` | `{"updated":2}` |
+| DELETE `/notifications/:id` · DELETE `/notifications` | `{"removed":true}` · `{"removed":5}` |
+| GET · PUT `/notifications/preferences` | `{subscribers, comments, replies, videos, likes}` (booleans; PUT accepts any of them) |
 
 ## Reactions and library (all need a signed-in user; you only see your own)
 
@@ -178,4 +211,5 @@ Reasons: `spam, harassment, hate, violence, sexual, copyright, misleading, other
 ## Socket.IO (same address as the API)
 
 Connect with `auth: { token: accessToken }`. Send `join-network`; receive `update-friends` with the ids of
-other signed-in users who are online.
+other signed-in users who are online. Each connection also joins a private room for its user, and the server sends
+`notification` there with the same item shape as `GET /notifications` when something new happens.

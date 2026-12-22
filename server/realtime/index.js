@@ -1,9 +1,11 @@
 import { Server } from "socket.io";
 import { authenticate } from "../services/sessions.js";
+import { setRealtime } from "./notify.js";
 
 /** Socket.IO on the same server and port as the API. Only signed-in users may connect. */
 export function attachRealtime(httpServer, { corsOrigins }) {
   const io = new Server(httpServer, { cors: { origin: corsOrigins } });
+  setRealtime(io);
   const online = new Map(); // socket id -> verified user id
 
   const broadcastPresence = () => {
@@ -24,6 +26,8 @@ export function attachRealtime(httpServer, { corsOrigins }) {
   });
 
   io.on("connection", (socket) => {
+    // Personal messages, such as notifications, go to this room.
+    socket.join(`user:${socket.data.userId}`);
     socket.on("join-network", () => {
       online.set(socket.id, socket.data.userId);
       broadcastPresence();

@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import Sidebar from "@/components/Sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { UserProvider } from "@/lib/AuthContext";
+import { NotificationProvider } from "@/lib/NotificationContext";
 import { useStorage, writeStorage } from "@/lib/storage";
 
 function Layout({ children }: { children: ReactNode }) {
@@ -44,9 +45,11 @@ export default function App({ Component, pageProps }: AppProps) {
           <title>YourTube</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
         </Head>
-        <Layout>
-          <Component {...pageProps} />
-        </Layout>
+        <NotificationProvider>
+          <Layout>
+            <Component {...pageProps} />
+          </Layout>
+        </NotificationProvider>
         <Toaster />
       </UserProvider>
     </ThemeProvider>

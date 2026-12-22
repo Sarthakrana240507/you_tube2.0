@@ -28,6 +28,7 @@ export const createSession = async (req, res) => {
 
   const video = await Video.create({
     ...details,
+    commentsEnabled: details.commentsEnabled ?? req.user.commentsOnByDefault !== false,
     videochanel: req.user.channelname,
     uploader: String(req.user._id),
     userId: req.user._id,

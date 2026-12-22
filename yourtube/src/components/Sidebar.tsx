@@ -1,4 +1,4 @@
-import { Clapperboard, Clock, Compass, Download, History, Home, ListVideo, PlusSquare, Settings, ThumbsUp, User, Youtube } from "lucide-react";
+import { Clapperboard, Clock, Bell, Users, Compass, Download, History, Home, ListVideo, PlusSquare, Settings, ThumbsUp, User, Youtube } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -20,6 +20,7 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }: Props) {
   const links = [
     { href: "/", label: "Home", icon: Home },
     { href: "/explore", label: "Explore", icon: Compass },
+    ...(user ? [{ href: "/subscriptions", label: "Subscriptions", icon: Users }] : []),
     { href: "/history", label: "History", icon: History },
     { href: "/playlists", label: "Playlists", icon: ListVideo },
     { href: "/watch-later", label: "Watch later", icon: Clock },
@@ -32,7 +33,7 @@ export default function Sidebar({ collapsed, mobileOpen, onClose }: Props) {
         ]
       : []),
     { href: "/premium", label: "Premium", icon: Youtube },
-    ...(user ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
+    ...(user ? [{ href: "/notifications", label: "Notifications", icon: Bell }, { href: "/settings", label: "Settings", icon: Settings }] : []),
   ];
 
   const nav = (mini: boolean) => (

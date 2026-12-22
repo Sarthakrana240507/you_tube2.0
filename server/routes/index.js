@@ -19,6 +19,8 @@ import * as playlist from "../controllers/playlist.js";
 import * as report from "../controllers/report.js";
 import * as captions from "../controllers/captions.js";
 import * as subscription from "../controllers/subscription.js";
+import * as community from "../controllers/community.js";
+import * as notification from "../controllers/notification.js";
 import * as studio from "../controllers/studio.js";
 import * as uploads from "../controllers/upload.js";
 import { AUDIENCE, LICENSES, STATUS, VISIBILITY } from "../models/Video.js";
@@ -66,6 +68,11 @@ const details = {
   license: z.enum(LICENSES).optional(),
   commentsEnabled: z.boolean().optional(),
 };
+const commentPaging = {
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+};
+const byUser = validate({ params: z.object({ userId: objectId }) });
 const byPlaylistVideo = validate({ params: z.object({ id: objectId, videoId: objectId }) });
 
 const avatar = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
@@ -139,7 +146,9 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
   );
   r.delete("/videos/:id/captions/:captionId", requireAuth, byCaption, h(captions.removeCaption));
 
-  // Following channels
+  // Following channels. The fixed paths come before the one with an id.
+  r.get("/subscriptions", requireAuth, h(subscription.listSubscriptions));
+  r.get("/subscriptions/feed", requireAuth, validate({ query: z.object(paging) }), h(subscription.subscriptionFeed));
   r.get("/subscriptions/:channelId", optionalAuth, byChannel, h(subscription.getSubscription));
   r.put("/subscriptions/:channelId", requireAuth, byChannel, h(subscription.subscribe));
   r.delete("/subscriptions/:channelId", requireAuth, byChannel, h(subscription.unsubscribe));
@@ -147,8 +156,29 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
 
   // Comments
   r.post("/comments/translate", requireAuth, limiter(60, 60 * 1000), validate({ body: z.object({ text: text(2000), targetLang: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/) }) }), h(comment.translateComment));
-  r.get("/comments/:videoId", optionalAuth, byVideo, h(comment.listComments));
-  r.post("/comments", requireAuth, validate({ body: z.object({ text: commentText, videoId: objectId, language: z.string().max(10).optional() }) }), h(comment.createComment));
+  r.get(
+    "/comments/:videoId",
+    optionalAuth,
+    validate({ params: z.object({ videoId: objectId }), query: z.object({ sort: z.enum(["top", "newest"]).default("top"), before: z.iso.datetime().optional(), ...commentPaging }) }),
+    h(comment.listComments)
+  );
+  r.get("/comments/:id/replies", optionalAuth, validate({ params: z.object({ id: objectId }), query: z.object(commentPaging) }), h(comment.listReplies));
+  r.post(
+    "/comments",
+    requireAuth,
+    limiter(30, 60 * 1000),
+    validate({ body: z.object({ text: commentText, videoId: objectId, parentId: objectId.optional(), language: z.string().max(10).optional() }) }),
+    h(comment.createComment)
+  );
+  r.put("/comments/:id/pin", requireAuth, byId, h(comment.pinComment));
+  r.delete("/comments/:id/pin", requireAuth, byId, h(comment.unpinComment));
+  r.post(
+    "/comments/:id/report",
+    requireAuth,
+    limiter(30, 60 * 60 * 1000),
+    validate({ params: z.object({ id: objectId }), body: z.object({ reason: z.enum(REPORT_REASONS), details: z.string().trim().max(1000).optional() }) }),
+    h(comment.reportComment)
+  );
   r.patch("/comments/:id", requireAuth, validate({ params: z.object({ id: objectId }), body: z.object({ text: commentText }) }), h(comment.editComment));
   r.delete("/comments/:id", requireAuth, byId, h(comment.deleteComment));
   r.post("/comments/:id/like", requireAuth, byId, h(comment.likeComment));
@@ -186,6 +216,28 @@ export function createRouter({ config, upload, verifyGoogleToken }) {
     validate({ params: z.object({ videoId: objectId }), body: z.object({ reason: z.enum(REPORT_REASONS), details: z.string().trim().max(1000).optional() }) }),
     h(report.reportVideo)
   );
+
+  // Notifications
+  const notificationPrefs = z.object({ subscribers: z.boolean(), comments: z.boolean(), replies: z.boolean(), videos: z.boolean(), likes: z.boolean() }).partial();
+  r.get(
+    "/notifications",
+    requireAuth,
+    validate({ query: z.object({ page: z.coerce.number().int().min(1).max(500).default(1), limit: z.coerce.number().int().min(1).max(50).default(20), unread: z.enum(["true", "false"]).default("false").transform((v) => v === "true") }) }),
+    h(notification.listNotifications)
+  );
+  r.get("/notifications/unread-count", requireAuth, h(notification.unreadCount));
+  r.get("/notifications/preferences", requireAuth, h(notification.getPreferences));
+  r.put("/notifications/preferences", requireAuth, validate({ body: notificationPrefs }), h(notification.updatePreferences));
+  r.post("/notifications/read-all", requireAuth, h(notification.markAllRead));
+  r.delete("/notifications", requireAuth, h(notification.removeAll));
+  r.post("/notifications/:id/read", requireAuth, byId, h(notification.markRead));
+  r.delete("/notifications/:id", requireAuth, byId, h(notification.removeNotification));
+
+  // A channel owner's comment settings and hidden people
+  r.get("/community", requireAuth, h(community.getSettings));
+  r.patch("/community", requireAuth, validate({ body: z.object({ commentsOnByDefault: z.boolean() }) }), h(community.updateSettings));
+  r.put("/community/hidden/:userId", requireAuth, byUser, h(community.hideUser));
+  r.delete("/community/hidden/:userId", requireAuth, byUser, h(community.unhideUser));
 
   // Premium
   r.get("/payments/config", payment.paymentConfig);

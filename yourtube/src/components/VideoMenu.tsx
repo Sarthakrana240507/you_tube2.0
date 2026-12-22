@@ -8,29 +8,15 @@ import { videoTitle } from "@/lib/video";
 import type { Video } from "@/types";
 import PlaylistDialog from "./PlaylistDialog";
 import ReportDialog from "./ReportDialog";
+import ShareDialog from "./ShareDialog";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
-
-async function share(video: Video) {
-  const url = `${window.location.origin}/watch/${video._id}`;
-  try {
-    // Phones have a share sheet; on computers copying the link is what people expect.
-    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-      await navigator.share({ title: videoTitle(video), url });
-    } else {
-      await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
-    }
-  } catch (error) {
-    if ((error as Error).name !== "AbortError") toast.error(`Could not share. The link is ${url}`);
-  }
-}
 
 /** The "more options" menu of a video. `hideSave` where a Watch later button is already shown. */
 export default function VideoMenu({ video, hideSave }: { video: Video; hideSave?: boolean }) {
   const { user } = useAuth();
   const router = useRouter();
-  const [dialog, setDialog] = useState<"playlist" | "report" | null>(null);
+  const [dialog, setDialog] = useState<"playlist" | "report" | "share" | null>(null);
   const [saved, setSaved] = useState(false);
 
   const signedIn = (action: string) => {
@@ -78,7 +64,7 @@ export default function VideoMenu({ video, hideSave }: { video: Video; hideSave?
           <DropdownMenuItem onSelect={() => signedIn("use playlists") && setDialog("playlist")}>
             <ListPlus className="mr-2 h-4 w-4" /> Add to playlist
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => share(video)}>
+          <DropdownMenuItem onSelect={() => setDialog("share")}>
             <Share2 className="mr-2 h-4 w-4" /> Share
           </DropdownMenuItem>
           {video.uploader && (
@@ -92,6 +78,7 @@ export default function VideoMenu({ video, hideSave }: { video: Video; hideSave?
         </DropdownMenuContent>
       </DropdownMenu>
       {dialog === "playlist" && <PlaylistDialog video={video} onClose={() => setDialog(null)} />}
+      {dialog === "share" && <ShareDialog video={video} onClose={() => setDialog(null)} />}
       {dialog === "report" && <ReportDialog video={video} onClose={() => setDialog(null)} />}
     </>
   );

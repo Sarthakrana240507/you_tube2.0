@@ -24,6 +24,8 @@ interface Props {
   onTheater?: () => void;
   onShowComments?: () => void;
   onCloseSite?: () => void;
+  /** Seconds to start at, from a shared link. It wins over where this viewer stopped. */
+  startAt?: number;
 }
 
 interface Level {
@@ -43,7 +45,7 @@ const shortSide = (width?: number, height?: number) => Math.min(width || Infinit
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) && !(target instanceof HTMLInputElement && target.type === "range");
 
-export default function Videopplayer({ video, nextVideoId, theater, onTheater, onShowComments, onCloseSite }: Props) {
+export default function Videopplayer({ video, nextVideoId, theater, onTheater, onShowComments, onCloseSite, startAt }: Props) {
   const router = useRouter();
   const { user } = useAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -79,7 +81,7 @@ export default function Videopplayer({ video, nextVideoId, theater, onTheater, o
   const pipSupported = typeof document !== "undefined" && Boolean(document.pictureInPictureEnabled);
   const stream = streamSrc(video);
   const src = stream || videoSrc(video);
-  const resume = video.resume ?? 0;
+  const resume = startAt ?? video.resume ?? 0;
   const ready = Boolean(src);
 
   useWatchTracking(video._id, videoRef, ready && !error);
@@ -388,7 +390,7 @@ export default function Videopplayer({ video, nextVideoId, theater, onTheater, o
       resumed.current = true;
       // hls.js starts at the right place by itself; a plain file needs to be moved.
       if (resume > 0 && !hlsRef.current) player.currentTime = resume;
-      if (resume > 0) toast(`Continuing from ${formatDuration(resume)}`, { duration: 2500 });
+      if (resume > 0 && startAt === undefined) toast(`Continuing from ${formatDuration(resume)}`, { duration: 2500 });
     }
   };
 
